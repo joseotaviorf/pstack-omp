@@ -12,7 +12,7 @@
 
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, posix, relative } from "node:path";
+import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -243,13 +243,22 @@ function classify(paths, entry, self) {
   return { usesCursorNames, wrap };
 }
 
+// A skill also follows the playbooks and references it links in other skills, such as no-prose's link to poteto-mode's
+// Eval playbook, so it carries their rows too. A linked SKILL.md carries its own rows.
+function linkedPages(pages, dir) {
+  const inOtherSkill = (path) => !path.startsWith(dir + sep) && skills.some((skill) => path.startsWith(skillDir(skill) + sep));
+  return pages
+    .flatMap((from) => [...readFileSync(from, "utf8").matchAll(LINK)].map(([, href]) => join(dirname(from), href.replace(/[#?].*/, ""))))
+    .filter((path) => path.endsWith(".md") && !path.endsWith(`${sep}SKILL.md`) && inOtherSkill(path) && existsSync(path));
+}
+
 const classes = new Map([
   ...skills.filter(({ root }) => root !== ADAPTER_ROOT).map((skill) => {
     const dir = skillDir(skill);
     const md = walk(dir).filter((path) => path.endsWith(".md"));
     return [
       `skills/${skill.name}/SKILL.md`,
-      { ...classify(md, join(dir, "SKILL.md"), skill.name), name: skill.name, what: "skill" },
+      { ...classify([...md, ...linkedPages(md, dir)], join(dir, "SKILL.md"), skill.name), name: skill.name, what: "skill" },
     ];
   }),
   ...agents.map((agent) => {

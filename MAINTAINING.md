@@ -16,7 +16,7 @@ The README and the guide are upstream's, apart from one note under the H1 of `RE
 
 The other skills and agents are upstream's, cursor-team-kit's included, apart from four generated changes and the one frontmatter line described above for cursor-team-kit's skills:
 
-- Each skill or agent that uses Cursor names gets, under its H1, the adapter rows for the names it uses. The rows sit in the skill because models rarely open a separate adapter file.
+- Each skill or agent that uses Cursor names gets, under its H1, the adapter rows for the names it uses. A skill also gets the rows for the names in the playbooks and references it links in other skills, such as `no-prose`'s link to poteto-mode's Eval playbook. The rows sit in the skill because models rarely open a separate adapter file.
 - The paths in the adapter's "Rewritten paths" table are swapped in the text. Today those are `.cursor/skills/` and `~/.cursor/skills/`.
 - A relative link to an upstream file the tree leaves out, such as `docs/harness/claude-code.md`, points at that file on cursor/plugins `main` instead. A link resolves against the upstream folder its file came from, `pstack/` or `cursor-team-kit/`.
 - An agent's `model:` frontmatter slug becomes an omp role alias, through `AGENT_ROLES` in the generator. Upstream pins `poteto-agent` to `claude-opus-5-5-xhigh-fast`, which omp would resolve to its Cursor provider; the tree writes `model: "@slow"`, as omp's bundled `reviewer` does. An agent spawned through a role alias runs on that role's model and inherits that role's `retry.fallbackChains` entry. Bind to omp's built-in roles: a custom role that aliases another gets the `default` chain. The generator fails when upstream pins an agent to a slug `AGENT_ROLES` lacks.

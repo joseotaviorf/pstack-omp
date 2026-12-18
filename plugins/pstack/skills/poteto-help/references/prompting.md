@@ -1,5 +1,7 @@
 # Word the prompt
 
+In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+
 A prompt states the intent and the check for done. The playbook supplies the steps, so a few plain sentences beat a spec.
 
 ## Put in

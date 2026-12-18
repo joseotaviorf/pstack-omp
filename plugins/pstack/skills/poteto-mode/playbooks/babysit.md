@@ -1,5 +1,7 @@
 ### Babysit
 
+In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+
 **You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.**
 
 - Declare the mode in your first line, before any poll. Modes: `drive` loops to merge-ready, `threads-only` touches only review threads, `check` is one status pass and a report.

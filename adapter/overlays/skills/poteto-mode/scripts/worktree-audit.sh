@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pstack for omp: this replaces upstream's script, which reads Cursor transcripts
 # from ~/.cursor/projects/<slug>/agent-transcripts. Only the LAST_CHAT lookup
-# differs: it reads omp's session buckets, ~/.omp/agent/sessions/<encoded-cwd>/.
+# differs: it reads omp's session buckets, <sessions root>/<encoded-cwd>/, with the
+# sessions root derived from the active profile (see the sessions= block below).
 #
 # Read-only worktree prune audit. Classifies every git worktree by size, merge
 # state, uncommitted work, remote/PR state, and the most recent chat that
@@ -73,7 +74,7 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# omp keeps each chat at ~/.omp/agent/sessions/<encoded-cwd>/<timestamp>_<id>.jsonl,
+# omp keeps each chat at <sessions root>/<encoded-cwd>/<timestamp>_<id>.jsonl,
 # where <encoded-cwd> encodes the canonical cwd the chat started in: -<path> under
 # the temp root, then under home, and --<absolute path>-- elsewhere, with "/", "\",
 # and ":" turned into "-" and a leading "/" dropped. A path that cannot be resolved
@@ -85,7 +86,19 @@ canonical() { (cd "$1" 2>/dev/null && { pwd -W 2>/dev/null || pwd -P; }) || prin
 home_dir=${HOME:-$USERPROFILE}
 home=$(canonical "$home_dir")
 tmp=$(canonical "${TMPDIR:-${TMP:-${TEMP:-/tmp}}}")
-sessions="$home_dir/.omp/agent/sessions"
+# The sessions root follows the active omp profile, so it is never hardcoded to ~/.omp/agent:
+# PI_SESSION_FILE sits at <sessions>/<bucket>/<file>.jsonl in the profile that spawned this script,
+# which covers named profiles, custom agent dirs, and XDG layouts alike. Fallbacks, in order: the
+# agent dir omp exports, the profile env vars, then the default profile's folder.
+if [ -n "${PI_SESSION_FILE:-}" ]; then
+	sessions=$(dirname "$(dirname "$PI_SESSION_FILE")")
+elif [ -n "${PI_CODING_AGENT_DIR:-}" ]; then
+	if [ -n "${XDG_DATA_HOME:-}" ]; then sessions="$XDG_DATA_HOME/omp/sessions"; else sessions="$PI_CODING_AGENT_DIR/sessions"; fi
+elif [ -n "${OMP_PROFILE:-${PI_PROFILE:-}}" ]; then
+	sessions="$home_dir/.omp/profiles/${OMP_PROFILE:-$PI_PROFILE}/agent/sessions"
+else
+	sessions="$home_dir/.omp/agent/sessions"
+fi
 session_dir() {
 	local cwd rel
 	cwd=$(canonical "$1")

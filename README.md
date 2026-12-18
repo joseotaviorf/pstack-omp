@@ -9,7 +9,7 @@ omp plugin marketplace add joseotaviorf/pstack-omp
 omp plugin install pstack@pstack-omp
 ```
 
-Start a new session, or run `/reload-plugins` in an open one.
+Start a new session, or run `/reload keep` in an open one.
 
 ## get started
 
@@ -36,7 +36,7 @@ omp plugin marketplace update pstack-omp
 omp plugin upgrade pstack@pstack-omp
 ```
 
-The first command refreshes the catalog, and the second installs the newer version. Then start a new session, or run `/reload-plugins` in an open one.
+The first command refreshes the catalog, and the second installs the newer version. Then start a new session, or run `/reload keep` in an open one.
 
 ## bundled skills
 

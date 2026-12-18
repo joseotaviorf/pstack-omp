@@ -1,5 +1,7 @@
 # Prompts worth copying
 
+In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+
 Swap in the real paths, skills, and done checks. Informal wording works.
 
 ## Understand

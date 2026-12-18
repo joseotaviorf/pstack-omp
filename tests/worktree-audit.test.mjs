@@ -140,3 +140,35 @@ for (const shell of SHELLS) {
     assert.equal(rows.length, 4, output);
   });
 }
+
+// Under `omp --profile pstack` the sessions root is the profile's agent dir, not ~/.omp/agent. The script derives
+// it from PI_SESSION_FILE, which omp sets for every command it runs; this pins that derivation with a chat that
+// exists only under the profile's sessions root. Native bash only: omp's own bash tool sets PI_SESSION_FILE to
+// its RPC session's file, so it cannot stand in for the profile's.
+test("derives the sessions root from PI_SESSION_FILE under a named profile", { skip }, async () => {
+  const { nativeBash } = await import("./tools.mjs");
+  const profileSessions = join(fx.home, ".omp", "profiles", "pstack", "agent", "sessions");
+  const folder = join(profileSessions, sessionFolder(fx.worktrees.named, { home: fx.home, tmp: fx.tmp }));
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, "2026-01-01T00-00-00-000Z_profile.jsonl");
+  const lines = [
+    { type: "title", title: "t" },
+    { type: "session", id: "profile", cwd: fx.worktrees.named },
+    { type: "message", message: { role: "assistant", content: [{ type: "text", text: "started here" }] } },
+  ];
+  writeFileSync(file, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  const mtime = Math.floor(Date.now() / 1000) - DAY - 3600;
+  utimesSync(file, mtime, mtime);
+
+  const { code, output } = nativeBash(`'${SCRIPT}' -b main '${fx.repo.replaceAll("\\", "/")}'`, {
+    cwd: fx.repo,
+    home: fx.home,
+    env: { TMPDIR: fx.tmp, TMP: fx.tmp, TEMP: fx.tmp, PI_SESSION_FILE: file.replaceAll("\\", "/") },
+  });
+  assert.equal(code, 0, output);
+  const rows = output.split(/\r?\n/).filter((line) => line.includes("\t"));
+  const named = rows.find((line) => line.endsWith(fx.worktrees.named.replaceAll("\\", "/")));
+  assert.ok(named, output);
+  assert.ok(named.includes(localDay(mtime)), output);
+  assert.ok(named.includes("verify-recent-chat"), output);
+});

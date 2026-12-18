@@ -118,19 +118,19 @@ const LINK = /\]\(([^)\s]+)\)/g;
 // transcripts row. A bare "transcript" would also match the terminal transcripts of control-cli and verify-this. Writing
 // the tree now fails when a file would lose a row the tree on disk has; see the guard below.
 const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
+  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call|spawn)/ },
   { key: "`AskQuestion`", re: /AskQuestion/ },
   { key: "todolist", re: /\btodo ?list\b/i },
   { key: "generalPurpose", re: /generalPurpose/ },
   { key: "poteto-agent", re: /poteto-agent/ },
   { key: "comment-sicko", re: /comment-sicko/ },
   { key: "`readonly: true`", re: /readonly: true|readonly\/Ask|\breadonly (judge|subagent|agent|reviewer)s?\b/ },
-  { key: "`readonly: false`", re: /readonly: false/ },
+  { key: "`readonly: false`", re: /readonly: false|readonly strips MCP/ },
   { key: "`environment: \"cloud\"`", re: /environment: "cloud"/ },
   { key: "`environment: \"local\"`", re: /environment: "local"/ },
   { key: "cloud_base_branch", re: /cloud_base_branch/ },
   { key: "`run_in_background: true`", re: /run_in_background/ },
-  { key: "`resume`", re: /`resume`/ },
+  { key: "`resume`", re: /`resume`|\b[Rr]esume (an existing |a |the )?(sub)?agent|resume one\b/ },
   { key: "`file_attachments`", re: /file_attachments/ },
   { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
   { key: "gemini-", re: /\b(gemini|grok|gpt)-\d/ },
@@ -150,6 +150,10 @@ const TERMS = [
   { key: "`/visualize`", re: /`\/visualize`/ },
   { key: "pinned chats", re: /\bpinned (and active )?chats?\b/ },
   { key: "worker.md", re: /worker\.md/ },
+  { key: "Claude Code", re: /[Cc]laude [Cc]ode|cursor\.com\/docs/ },
+  { key: "root agent's store", re: /root agent's store/ },
+  { key: "`/recall`", re: /\/recall\b|\/reflect\b|\*\*recall\*\*|\*\*reflect\*\*/ },
+  { key: "reasoning level", re: /reasoning level/ },
 ];
 const ROUTE_KEY = "Run another pstack skill";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -591,6 +595,16 @@ function render() {
     files.get(path).bytes = Buffer.from(text(files.get(path).bytes).replace(/^(# .*)\n+/m, (_, h1) => `${h1}\n\n${block}\n\n`));
   };
   for (const [path, entry] of classes) if (entry.wrap) underH1(path, mappingFor(entry).text);
+  // Playbooks and references carry no rows of their own, so a subagent briefed straight to one reads Cursor names
+  // with no mapping beside them. One line under the H1 points at the adapter, gated on the same TERMS match.
+  const pointer = "In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.";
+  for (const [path, entry] of files) {
+    if (!/^skills\/[^/]+\/(playbooks|references)\/.*\.md$/.test(path) || rootOf(path) === ADAPTER_ROOT) continue;
+    const body = text(entry.bytes);
+    if (!/^#{1,6} /m.test(body) || body.includes(pointer)) continue;
+    if (!TERMS.some((term) => term.re.test(body))) continue;
+    entry.bytes = Buffer.from(body.replace(/^(#{1,6} .*)\n+/m, (_, h1) => `${h1}\n\n${pointer}\n\n`));
+  }
   const guideNote = readFileSync(join(ROOT_DIRS[ADAPTER_ROOT], GUIDE_NOTE), "utf8").trim();
   for (const page of GUIDE_NOTE_PAGES) underH1(page, guideNote);
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));

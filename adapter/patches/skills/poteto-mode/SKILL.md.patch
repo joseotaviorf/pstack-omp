@@ -1,0 +1,5 @@
+--- a/skills/poteto-mode/SKILL.md
++++ b/skills/poteto-mode/SKILL.md
+@@ -27 +27 @@
+-- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
++- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.

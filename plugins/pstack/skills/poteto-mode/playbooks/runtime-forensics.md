@@ -1,6 +1,6 @@
 ### Runtime forensics
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own the diagnosis. Instrument the live process, don't theorize from source.** The deliverable is a cited diagnosis, not a fix.
 

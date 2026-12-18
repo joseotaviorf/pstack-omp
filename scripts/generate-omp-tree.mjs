@@ -359,7 +359,7 @@ function mappingFor({ usesCursorNames, name, what }) {
   const own = sections.find((section) => section.heading === name);
   const rows = used.flatMap((section) => section.rows.filter((row) => picked.has(row)));
   const block = [
-    `This session runs in omp, not Cursor. In omp, map the Cursor names in this ${what} with these rows. \`skill://${ADAPTER_SKILL}\` has the full map. ` +
+    `This session runs in omp, not Cursor. Map the Cursor names in this ${what} with these rows. \`skill://${ADAPTER_SKILL}\` has the full map. ` +
       "If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. " +
       "Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. " +
       "Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.",
@@ -602,7 +602,7 @@ function render() {
   for (const [path, entry] of classes) if (entry.wrap) underH1(path, mappingFor(entry).text);
   // Playbooks and references carry no rows of their own, so a subagent briefed straight to one reads Cursor names
   // with no mapping beside them. One line under the H1 points at the adapter, gated on the same TERMS match.
-  const pointer = "In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.";
+  const pointer = `This session runs in omp, not Cursor: \`skill://${ADAPTER_SKILL}\` maps the Cursor names below.`;
   for (const [path, entry] of files) {
     if (!/^skills\/[^/]+\/(playbooks|references)\/.*\.md$/.test(path) || rootOf(path) === ADAPTER_ROOT) continue;
     const body = text(entry.bytes);

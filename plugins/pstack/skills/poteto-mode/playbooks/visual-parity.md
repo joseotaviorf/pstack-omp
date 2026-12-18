@@ -1,6 +1,6 @@
 ### Visual parity
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own pixel-exact equivalence. The baseline is the spec. You do not touch it.** Equivalence is verified by image diff, not by eye.
 

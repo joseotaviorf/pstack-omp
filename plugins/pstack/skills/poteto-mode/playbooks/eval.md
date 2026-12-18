@@ -1,6 +1,6 @@
 ### Eval
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own the experiment design. Plan, blind, run, synthesize.** Scale the design to the change: skip full evals for mechanical fixes, and use only the controls that can change the merge decision.
 

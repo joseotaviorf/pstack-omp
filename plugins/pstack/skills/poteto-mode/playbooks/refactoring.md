@@ -1,6 +1,6 @@
 ### Refactoring
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own the contract. The structure changes. The behavior does not.** Distinct from Feature, which adds behavior, and Bug fix, which corrects it.
 

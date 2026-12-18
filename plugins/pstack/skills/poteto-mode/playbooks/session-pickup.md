@@ -1,6 +1,6 @@
 ### Session pickup
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own the resume point. Read the prior trail, don't redo it.**
 

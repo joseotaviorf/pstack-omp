@@ -1,6 +1,6 @@
 ### Opening a PR
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 Invoked at the end of every other playbook.
 

@@ -1,6 +1,6 @@
 ### Babysit
 
-In omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
 
 **You own the merge frontier. Declare a mode, clear one PR at a time, stop where the human's call begins.**
 

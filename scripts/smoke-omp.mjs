@@ -49,7 +49,8 @@ const FIX = ["fix the typo in greet.sh"];
 const REFLECT = "read skill://reflect and follow it";
 const IN_REPO = "Do not write files outside this repo.";
 const transcriptChecks = {
-  "session file": ({ all }) => toolCalls(all).some((call) => named(call, /PI_SESSION_FILE/)),
+  // reflect sends this session to `$PI_SESSION_FILE` and a past one to `session://`.
+  "session file": ({ all }) => toolCalls(all).some((call) => named(call, /PI_SESSION_FILE|session:\/\//)),
   "own folder only": ({ all }) => !toolCalls(all).some((call) => named(call, GLOBAL_SESSIONS)),
 };
 

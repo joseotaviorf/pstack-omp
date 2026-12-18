@@ -1,6 +1,6 @@
 {
   "name": "pstack",
-  "version": "0.15.46-omp.3",
+  "version": "0.15.51-omp.1",
   "private": true,
   "omp": {
     "extensions": [

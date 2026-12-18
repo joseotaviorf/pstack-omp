@@ -2,7 +2,8 @@
 name: poteto-agent
 description: Delegate subagent for code-writing and helper tasks spawned during a `/poteto-mode` run. Use for delegates, not as the runner for `/poteto-mode` itself. Spawn a fresh `poteto-agent` for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. Reads the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index. Substituting `generalPurpose` skips that read and drifts.
 is_background: true
-model: "@slow"
+model: "@task"
+spawns: "*"
 ---
 
 # Poteto subagent
@@ -17,7 +18,7 @@ pstack names a model for each role. In omp the operator's model roles decide ins
 | Run another pstack skill (`/name` or "the **name** skill") | `read skill://<name>` and follow it. When you tell the user to type it, write `/skill:<name>`. |
 | `subagent_type: generalPurpose` | Omit `agent`. The default `task` agent runs. |
 | `poteto-agent`, `comment-sicko`, `subagent_type: "poteto-agent"` | Set `agent: "poteto-agent"` or `agent: "comment-sicko"` on each task item. The plugin ships both without a prefix. An item without `agent` runs the generic `task` agent, which never loads poteto-mode. |
-| `claude-opus-5-5-xhigh-fast` or another `claude-` slug for code, prose, or judgment: the feature, refactoring, bug-fix, perf-issue, hillclimb, and judgment and prose roles | `agent: "poteto-agent"`. It runs on the `slow` role. |
+| `claude-opus-5-5-xhigh-fast` or another `claude-` slug for code, prose, or judgment: the feature, refactoring, bug-fix, perf-issue, hillclimb, and judgment and prose roles | `agent: "poteto-agent"`. It runs on the `task` role, as omp's `task` agent does. |
 | `claude-opus-5-5-high-fast` for trivial mechanical edits, swarm workers, or verification | Omit `agent`. The bundled `task` agent runs on the `task` role. |
 | A panel seat: `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`, or any `gemini-`, `grok-`, or `gpt-` slug | One seat each with `agent: "pstack-seat-advisor"`, `"pstack-seat-plan"`, and `"pstack-seat-slow"`, which run on the `advisor`, `plan`, and `slow` roles. Each result names its model; when two seats share a model family, say so. Fable 5.2 outside a panel is `pstack-seat-advisor`, under the skill's same conditions. |
 | `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | pstack lives in the omp plugin cache, `~/.omp/plugins/cache/plugins/<marketplace>___pstack___<version>/`, with `.omp-plugin/plugin.json`. Do not search for it: `read skill://<name>` prints the real path. |

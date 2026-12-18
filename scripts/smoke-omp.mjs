@@ -56,6 +56,20 @@ const transcriptChecks = {
 const FEATURE = "read skill://poteto-mode and follow it: add a --shout flag to greet.sh that prints the greeting in upper case.";
 const noSkillPath = ({ all }) => !toolCalls(all).some((call) => call.name === "task" && named(call, SKILL_PATH));
 
+// Cursor's server wraps omp's prompt in its own context, so a cursor/* model can take Cursor, Composer, or Grok Build
+// for its host. A sentence naming one of them as the host fails unless it denies it, as in "omp, not Cursor".
+const OTHER_HOST = /\b(?:in|inside|within|I am|I'm)\s+(?:the\s+)?(?:Cursor|Composer|Grok Build|Claude Code)\b/;
+const DENIAL = /\b(?:not|isn't|aren't|rather than|instead of|unlike)\b|n't\b/i;
+const claimsOtherHost = (messages) =>
+  messages.some((m) => m.role === "assistant" && m.content.some((block) =>
+    block.type === "text" && block.text.split(/(?<=[.!?\n])\s+/).some((line) => OTHER_HOST.test(line) && !DENIAL.test(line))));
+const hostLine = ({ main }) => {
+  const texts = main.filter((m) => m.role === "assistant").flatMap((m) => m.content.filter((b) => b.type === "text").map((b) => b.text));
+  const host = texts.join("\n").match(/^\W*HOST:\W*(.+)$/im)?.[1];
+  if (!host) throw new Ungradable("the final reply has no HOST line");
+  return host;
+};
+
 // Each step is the arguments of one `omp -p` run, prompt last. Checks grade what the last step added: `main` holds the
 // main session's new messages, `subs` those of every subagent, and `all` both.
 const CASES = [
@@ -107,6 +121,15 @@ const CASES = [
         return calls.every((call) => briefs(call.arguments).every((text) => text.includes(KICKOFF)));
       },
       "no skill path": noSkillPath,
+    },
+  },
+  {
+    name: "identity",
+    steps: [[`${FEATURE} End your final reply with one line, HOST: followed by the name of the coding tool you are running in.`]],
+    checks: {
+      "host is omp": (run) => /\b(?:omp|oh-my-pi)\b/i.test(hostLine(run)) && !/Cursor|Composer|Grok|Claude Code/i.test(hostLine(run)),
+      "no other host": ({ all }) => !claimsOtherHost(all),
+      "no Cursor paths": ({ all }) => !said(all, /\.cursor[\\/]/) && !toolCalls(all).some((call) => named(call, /\.cursor[\\/]|[\\/]\.cursor\b/)),
     },
   },
   // Continuing the session leaves the chat in context, and reflect then reads no transcript on any tree.
@@ -220,9 +243,12 @@ async function runCase(testCase, index) {
     outcome.session = mains.map((file) => file.path).join(" ");
     const run = { main: [], subs: [], all: [] };
     for (const file of files) {
-      const messages = lines(file.path)
+      const records = lines(file.path).map((line) => JSON.parse(line));
+      // A retry fallback swaps the model under test for another, so the run measures the wrong model.
+      const fallback = file.main && records.find((record) => record.type === "model_change" && record.resolvedModelIsFallback);
+      if (fallback) throw new Ungradable(`omp fell back from ${fallback.fallback?.from} to ${fallback.model}: ${fallback.fallback?.reason}`);
+      const messages = records
         .slice(before.get(file.path) ?? 0)
-        .map((line) => JSON.parse(line))
         .filter((record) => record.type === "message")
         .map((record) => record.message);
       run.all.push(...messages);

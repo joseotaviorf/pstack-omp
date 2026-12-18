@@ -1,6 +1,6 @@
 # pstack for omp
 
-[pstack](https://github.com/cursor/plugins/tree/main/pstack) by [poteto](https://x.com/poteto), packaged for [omp](https://github.com/can1357/oh-my-pi). It tracks upstream daily. Forked from [gokselk/pstack-omp](https://github.com/gokselk/pstack-omp).
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) by [poteto](https://x.com/poteto), packaged for [omp](https://github.com/can1357/oh-my-pi). It syncs from upstream automatically. Forked from [gokselk/pstack-omp](https://github.com/gokselk/pstack-omp).
 
 ## install
 
@@ -37,17 +37,18 @@ omp plugin upgrade pstack@pstack-omp
 ```
 
 The first command refreshes the catalog, and the second installs the newer version. Then start a new session, or run `/reload-plugins` in an open one.
+
 ## bundled skills
 
 pstack's playbooks run some skills that pstack does not ship, so this plugin ships them too:
 
 - `deslop`, `control-cli`, `control-ui`, and `verify-this` from Cursor's [cursor-team-kit](https://github.com/cursor/plugins/tree/main/cursor-team-kit).
-- `skill-creator`, adapted for omp from Anthropic's [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator). It replaces Cursor's built-in `create-skill`.
+- `pstack-skill-creator`, adapted for omp from Anthropic's [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator). It replaces Cursor's built-in `create-skill`. Its name keeps it apart from any `skill-creator` you install yourself.
 
 These skills load only when a pstack skill runs them or you type `/skill:<name>`.
 
 ## license
 
-pstack is MIT, as upstream. See [LICENSE](LICENSE). The cursor-team-kit skills are MIT, copyright Cursor, and each one has its `LICENSE` beside its `SKILL.md`. `skill-creator` is Apache-2.0, with its `LICENSE.txt` in its folder.
+pstack is MIT, as upstream. See [LICENSE](LICENSE). The cursor-team-kit skills are MIT, copyright Cursor, and each one has its `LICENSE` beside its `SKILL.md`. `pstack-skill-creator` is Apache-2.0, with its `LICENSE.txt` in its folder.
 
 Maintainers: see [MAINTAINING.md](MAINTAINING.md).

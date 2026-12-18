@@ -1,6 +1,7 @@
 ---
 name: setup-pstack
 description: Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
+disable-model-invocation: true
 ---
 
 # Setup pstack
@@ -29,7 +30,8 @@ In omp, pstack's models follow the operator's model roles (see Models), so this 
 1. Show the routing. `read cfg://modelRoles` and `cfg://task`, then show one table: each pstack role, the agent that runs it, the omp role that agent uses, and that role's model. Code, prose, and judgment run on `poteto-agent` (`slow`). Trivial edits, swarm workers, and verification run on `task` (`task`). The panel seats run on `pstack-seat-advisor`, `pstack-seat-plan`, and `pstack-seat-slow` (`advisor`, `plan`, `slow`). A `task.agentModelOverrides` entry for one of these agents replaces its role. Flag two seats whose models share a family.
 2. Offer moves. Ask whether to move any pstack agent to another role. A move is a `task.agentModelOverrides` entry whose value is a role alias, such as `poteto-agent: "@plan"`, never a model id, so the role's fallback chain still applies. To change a model itself, the user edits their `modelRoles`; never touch them.
 3. Write. Keep every override already set and add the moves. Run `chezmoi source-path <config>` in `bash`. Exit 0, printing the source path, means chezmoi manages the config: write the merged map to `cfg://task/agentModelOverrides` for this session only, add the same entries to that source file and keep every `{{ … }}` directive, run `chezmoi diff <config>`, show it, and run `chezmoi apply <config>` once the user approves. A missing `chezmoi` or a non-zero exit means unmanaged: write the merged map to `cfg://task/agentModelOverrides/save`. omp asks the user to approve each `cfg://` write.
-4. Under `omp -p`, or anywhere else without an interactive session, `cfg://` writes fail. Print the entries and the commands for the user, and stop.
+4. Under `omp -p`, or anywhere else without an interactive session, `cfg://` writes fail. Print the entries and the commands for the user, then go to step 5.
+5. Environment. Last, even under `omp -p`, check what pstack's scripts need. Suggest each fix and name the skill that needs it. Never install or change anything. `read` `cfg://shellPath`. Unset, omp runs its built-in shell, which has `rg`, `jq`, and coreutils in-process. Git Bash and other POSIX shells also work. Suggest unsetting a `shellPath` that names PowerShell or `cmd`, since the scripts are shell scripts. Then in `bash`, run each tool below with `--version`, and suggest each one missing or too old. `poteto-mode` needs `git`, and `bun` for `watch-pr`. `statechart` needs Node 22.18 or later, or `bun`. Its TLC checks need `mise`, or Java 11 or later and `TLA2TOOLS` set to the path of `tla2tools.jar`. `pstack-skill-creator` needs Python 3.10 or later, and `uv`, which runs its validator with PyYAML without installing anything into Python. Suggest `uv` rather than a PyYAML install, and never `pip install --break-system-packages`.
 
 Write `~/.cursor/rules/pstack-models.mdc`, an always-applied rule that sets pstack's model per role.
 

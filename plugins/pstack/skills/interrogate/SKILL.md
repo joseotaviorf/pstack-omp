@@ -6,12 +6,13 @@ disable-model-invocation: true
 
 # Interrogate
 
-In omp, map the Cursor names in this skill with these rows. `skill://pstack-omp-adapter` has the full map. If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.
+This session runs in omp, not Cursor. Map the Cursor names in this skill with these rows. `skill://pstack-omp-adapter` has the full map. If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.
 
 | Cursor | omp |
 | --- | --- |
 | Run another pstack skill (`/name` or "the **name** skill") | `read skill://<name>` and follow it. When you tell the user to type it, write `/skill:<name>`. |
 | `subagent_type: generalPurpose` | Omit `agent`. The default `task` agent runs. |
+| Give each worker its own worktree | `isolated: true` when the `task` schema offers `isolated` (needs `task.isolation.enabled`, plan mode off): omp copies the working tree, uncommitted changes included, into a workspace it cleans up, and captures the worker's patch or branch. Otherwise make the checkout with `git worktree add` and give the worker its path. |
 
 Adversaries try to break a change or a design. A finding survives only when a run proves it. Report the findings. Do not apply fixes.
 

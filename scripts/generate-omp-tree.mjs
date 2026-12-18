@@ -51,10 +51,18 @@ const ADAPTER_FRONTMATTER = [
   "",
 ].join("\n");
 const GUIDE = "docs/guide";
-// The README and the guide are written for Cursor. The note under the H1 of the README, the guide's front page, and
-// its setup page gives omp's install commands and command form, and names the Cursor-only steps omp skips.
+// The README and the guide are written for Cursor. The note under the H1 of the README and of every guide page gives
+// omp's install commands and command form, and names the Cursor-only steps omp skips. Every guide page carries it: a
+// page without the note shows Cursor commands (`/poteto-mode <task>`, Custom Modes, `/loop`, cloud subagents) as if
+// they worked in omp.
 const GUIDE_NOTE = "guide-note.md";
-const GUIDE_NOTE_PAGES = ["README.md", `${GUIDE}/README.md`, `${GUIDE}/01-setup.md`];
+const GUIDE_NOTE_PAGES = [
+  "README.md",
+  ...readdirSync(join(PSTACK, GUIDE))
+    .filter((name) => name.endsWith(".md"))
+    .sort()
+    .map((name) => `${GUIDE}/${name}`),
+];
 const TREE = "plugins/pstack";
 const OUT = join(ROOT, TREE);
 const MARKETPLACE = ".omp-plugin/marketplace.json";
@@ -110,19 +118,19 @@ const LINK = /\]\(([^)\s]+)\)/g;
 // transcripts row. A bare "transcript" would also match the terminal transcripts of control-cli and verify-this. Writing
 // the tree now fails when a file would lose a row the tree on disk has; see the guard below.
 const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
+  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call|spawn)/ },
   { key: "`AskQuestion`", re: /AskQuestion/ },
   { key: "todolist", re: /\btodo ?list\b/i },
   { key: "generalPurpose", re: /generalPurpose/ },
   { key: "poteto-agent", re: /poteto-agent/ },
   { key: "comment-sicko", re: /comment-sicko/ },
   { key: "`readonly: true`", re: /readonly: true|readonly\/Ask|\breadonly (judge|subagent|agent|reviewer)s?\b/ },
-  { key: "`readonly: false`", re: /readonly: false/ },
+  { key: "`readonly: false`", re: /readonly: false|readonly strips MCP/ },
   { key: "`environment: \"cloud\"`", re: /environment: "cloud"/ },
   { key: "`environment: \"local\"`", re: /environment: "local"/ },
   { key: "cloud_base_branch", re: /cloud_base_branch/ },
   { key: "`run_in_background: true`", re: /run_in_background/ },
-  { key: "`resume`", re: /`resume`/ },
+  { key: "`resume`", re: /`resume`|\b[Rr]esume (an existing |a |the )?(sub)?agent|resume one\b/ },
   { key: "`file_attachments`", re: /file_attachments/ },
   { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
   { key: "gemini-", re: /\b(gemini|grok|gpt)-\d/ },
@@ -142,6 +150,15 @@ const TERMS = [
   { key: "`/visualize`", re: /`\/visualize`/ },
   { key: "pinned chats", re: /\bpinned (and active )?chats?\b/ },
   { key: "worker.md", re: /worker\.md/ },
+  { key: "Claude Code", re: /[Cc]laude [Cc]ode|cursor\.com\/docs/ },
+  { key: "root agent's store", re: /root agent's store/ },
+  { key: "`/recall`", re: /\/recall\b|\/reflect\b|\*\*recall\*\*|\*\*reflect\*\*/ },
+  { key: "reasoning level", re: /reasoning level/ },
+  { key: "git add <files>", re: /git add <files>|Commit liberally/ },
+  { key: "every rename", re: /Spot-check every rename/ },
+  { key: "instrumentation", re: /instrumentation|CDP eval/ },
+  { key: "playwright", re: /playwright|temporary local harness/i },
+  { key: "own worktree", re: /own (git )?worktree|git worktree|across worktrees/ },
 ];
 const ROUTE_KEY = "Run another pstack skill";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -267,7 +284,11 @@ const AGENT_ROLES = { "claude-opus-5-5-xhigh-fast": "@task" };
 const SPAWNING_AGENTS = ["poteto-agent"];
 const forOmp = (body, agent) =>
   body.replace(/^---\n[\s\S]*?\n---/, (frontmatter) => {
-    const routed = frontmatter.replace(/^model: *(.+)\n/m, (line, slug) => `model: "${AGENT_ROLES[slug.trim()]}"\n`);
+    // `is_background` is a Cursor agent field with no omp meaning: async spawns are the default and `blocking: true`
+    // is the opt-out, so the line goes rather than shipping dead frontmatter.
+    const routed = frontmatter
+      .replace(/^model: *(.+)\n/m, (line, slug) => `model: "${AGENT_ROLES[slug.trim()]}"\n`)
+      .replace(/^is_background:.*\n/m, "");
     if (!SPAWNING_AGENTS.includes(agent) || /^spawns:/m.test(routed)) return routed;
     return routed.replace(/\n---$/, '\nspawns: "*"\n---');
   });
@@ -338,7 +359,7 @@ function mappingFor({ usesCursorNames, name, what }) {
   const own = sections.find((section) => section.heading === name);
   const rows = used.flatMap((section) => section.rows.filter((row) => picked.has(row)));
   const block = [
-    `In omp, map the Cursor names in this ${what} with these rows. \`skill://${ADAPTER_SKILL}\` has the full map. ` +
+    `This session runs in omp, not Cursor. Map the Cursor names in this ${what} with these rows. \`skill://${ADAPTER_SKILL}\` has the full map. ` +
       "If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. " +
       "Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. " +
       "Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.",
@@ -579,6 +600,16 @@ function render() {
     files.get(path).bytes = Buffer.from(text(files.get(path).bytes).replace(/^(# .*)\n+/m, (_, h1) => `${h1}\n\n${block}\n\n`));
   };
   for (const [path, entry] of classes) if (entry.wrap) underH1(path, mappingFor(entry).text);
+  // Playbooks and references carry no rows of their own, so a subagent briefed straight to one reads Cursor names
+  // with no mapping beside them. One line under the H1 points at the adapter, gated on the same TERMS match.
+  const pointer = `This session runs in omp, not Cursor: \`skill://${ADAPTER_SKILL}\` maps the Cursor names below.`;
+  for (const [path, entry] of files) {
+    if (!/^skills\/[^/]+\/(playbooks|references)\/.*\.md$/.test(path) || rootOf(path) === ADAPTER_ROOT) continue;
+    const body = text(entry.bytes);
+    if (!/^#{1,6} /m.test(body) || body.includes(pointer)) continue;
+    if (!TERMS.some((term) => term.re.test(body))) continue;
+    entry.bytes = Buffer.from(body.replace(/^(#{1,6} .*)\n+/m, (_, h1) => `${h1}\n\n${pointer}\n\n`));
+  }
   const guideNote = readFileSync(join(ROOT_DIRS[ADAPTER_ROOT], GUIDE_NOTE), "utf8").trim();
   for (const page of GUIDE_NOTE_PAGES) underH1(page, guideNote);
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
@@ -685,6 +716,10 @@ for (const path of prompts) {
   const agent = path.match(/^agents\/([^/]+)\.md$/);
   const name = agent && frontmatterField(body, "name").toLowerCase();
   if (!name) continue;
+  // A Cursor-only agent field that survives forOmp is dead frontmatter omp ignores; fail rather than ship it.
+  if (/^is_background:/m.test(body)) {
+    problems.push(`${TREE}/${path} still carries \`is_background\`, which omp has no meaning for. Drop it in forOmp`);
+  }
   // omp finds an agent by its frontmatter `name`, so a file name that differs from it sends `agent: "<file name>"`
   // and the adapter rows naming the agent nowhere.
   if (name !== agent[1].toLowerCase()) {

@@ -1,5 +1,7 @@
 ### Opening a PR
 
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+
 Invoked at the end of every other playbook.
 
 Work from a git worktree off trunk, and keep unrelated work out of it. Rebase into small, landable commits. Run `/deslop` from `cursor-team-kit` over the diff before commit.

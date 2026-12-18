@@ -1,5 +1,7 @@
 # Build the change and clean the diff
 
+> **In omp.** Install pstack with `omp plugin marketplace add joseotaviorf/pstack-omp` and `omp plugin install pstack@pstack-omp`. Update it with `omp plugin marketplace update pstack-omp` and `omp plugin upgrade pstack@pstack-omp`. Then type each command in these docs as `/skill:<name>`, such as `/skill:setup-pstack`. Type `/poteto-mode <task>` as `/skill:poteto-mode <task>`; bare `/poteto-mode on|off` only toggles the mode. In place of a Custom Mode, `/poteto-mode on` keeps poteto mode on in every turn of the session, until `/poteto-mode off`. Cursor's `/loop` is omp's `/loop` or `/goal`, Plan Mode is `/plan`, and `/create-skill` is `/skill:pstack-skill-creator`. `deslop`, `control-cli`, `control-ui` and `verify-this` ship with pstack, so skip installing `cursor-team-kit`. Cloud subagents and `/in-cloud` are `isolated` task items. `/setup-pstack` writes no rule; its overrides apply to the next spawn. The Claude Code paragraphs do not apply. Model choices follow your omp model roles rather than the slugs these docs name. Steps that need a Cursor-only feature are skipped in omp. Those features are cloud agents and Projects, and automations, including the benny pack. The `pstack-omp-adapter` skill maps the rest.
+
 The build playbooks share one discipline. Say what you observed, and let the playbook demand the evidence. This page shows what to put in the prompt for each common build task, then the cleanup habit that keeps diffs reviewable.
 
 ## Prompt each build playbook with what you know

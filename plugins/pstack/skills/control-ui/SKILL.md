@@ -6,6 +6,12 @@ disable-model-invocation: true
 
 # Control UI
 
+This session runs in omp, not Cursor. Map the Cursor names in this skill with these rows. `skill://pstack-omp-adapter` has the full map. If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.
+
+| Cursor | omp |
+| --- | --- |
+| Assemble a temporary local harness, `import { chromium } from "playwright"` | When the repo has no harness, `eval` `browser.open({ name, url })` drives a headless tab with screenshots and CDP; the `computer` tool drives a native or Electron window. Do not install Playwright for a probe. |
+
 Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise assemble a temporary local harness around the app's dev server or Chromium debug port.
 
 ## What It Is Used For

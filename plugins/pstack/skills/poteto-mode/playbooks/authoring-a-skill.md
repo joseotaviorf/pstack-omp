@@ -1,5 +1,7 @@
 ### Authoring or modifying a skill
 
+This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
+
 **You own the skill's voice.**
 
 1. Use the **create-skill** skill (Cursor's built-in for authoring SKILL.md files).

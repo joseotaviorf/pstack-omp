@@ -1,8 +1,6 @@
 # Steer with principle names
 
-> **In omp.** Install pstack with `omp plugin marketplace add joseotaviorf/pstack-omp` and `omp plugin install pstack@pstack-omp`. Update it with `omp plugin marketplace update pstack-omp` and `omp plugin upgrade pstack@pstack-omp`. Then type each command in these docs as `/skill:<name>`, such as `/skill:setup-pstack`. Type `/poteto-mode <task>` as `/skill:poteto-mode <task>`; bare `/poteto-mode on|off` only toggles the mode. In place of a Custom Mode, `/poteto-mode on` keeps poteto mode on in every turn of the session, until `/poteto-mode off`. Cursor's `/loop` is omp's `/loop` or `/goal`, Plan Mode is `/plan`, and `/create-skill` is `/skill:pstack-skill-creator`. `deslop`, `control-cli`, `control-ui` and `verify-this` ship with pstack, so skip installing `cursor-team-kit`. Cloud subagents and `/in-cloud` are `isolated` task items. `/setup-pstack` writes no rule; its overrides apply to the next spawn. The Claude Code paragraphs do not apply. Model choices follow your omp model roles rather than the slugs these docs name. Steps that need a Cursor-only feature are skipped in omp. Those features are cloud agents and Projects, and automations, including the benny pack. The `pstack-omp-adapter` skill maps the rest.
-
-pstack ships 24 principles as individual skills. `/poteto-mode` reads their index at the start of every multi-step task, applies the ones the task triggers, and names each applied principle in its reply along with the decision it changed.
+pstack ships 24 principles as individual skills. `/skill:poteto-mode` reads their index at the start of every multi-step task, applies the ones the task triggers, and names each applied principle in its reply along with the decision it changed.
 
 You don't invoke principles. You use their names to steer. Each name points at a complete rule the agent has already read, so one phrase redirects the work more precisely than a paragraph of instructions.
 
@@ -58,7 +56,7 @@ The verification principles define what counts as proof:
 - [Fix Root Causes](../../skills/principle-fix-root-causes/SKILL.md) reproduces and traces to the cause before changing code.
 - [Sequence Work into Verifiable Units](../../skills/principle-sequence-verifiable-units/SKILL.md) ends each small unit in a check before starting the next.
 - [Test Behavior, Not Implementation](../../skills/principle-test-behavior-not-implementation/SKILL.md) asserts what the code's users can observe, so a test fails when that behavior breaks and survives a change to the internals.
-- [Explain the Number](../../skills/principle-explain-the-number/SKILL.md) names what limits a measured number and rules out that it measured something else, before anyone trusts or reports it. [`/benchmark-checklist`](../../skills/benchmark-checklist/SKILL.md) turns it into seven questions you answer from real runs.
+- [Explain the Number](../../skills/principle-explain-the-number/SKILL.md) names what limits a measured number and rules out that it measured something else, before anyone trusts or reports it. [`/skill:benchmark-checklist`](../../skills/benchmark-checklist/SKILL.md) turns it into seven questions you answer from real runs.
 
 The delegation principles keep parallel work sane:
 
@@ -67,7 +65,7 @@ The delegation principles keep parallel work sane:
 
 And one meta principle:
 
-- [Encode Lessons in Structure](../../skills/principle-encode-lessons-in-structure/SKILL.md) turns advice you've repeated twice into a lint, check, or script. [`/correct`](../../skills/correct/SKILL.md) applies it to a whole repo, as shown in [Make it yours](./09-make-it-yours.md#fix-the-environment-with-correct).
+- [Encode Lessons in Structure](../../skills/principle-encode-lessons-in-structure/SKILL.md) turns advice you've repeated twice into a lint, check, or script. [`/skill:correct`](../../skills/correct/SKILL.md) applies it to a whole repo, as shown in [Make it yours](./09-make-it-yours.md#fix-the-environment-with-correct).
 
 Don't memorize the list. Skim it now, then come back when you catch the agent doing something a name here would have prevented. That's how the vocabulary sticks.
 

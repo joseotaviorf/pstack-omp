@@ -5,15 +5,17 @@
 // and the omp-owned skills in adapter/skills. The diffs in adapter/patches fix upstream files at their paths, and the
 // files in adapter/overlays replace them.
 // Ported from cursor/plugins scripts/generate-pstack-harness-trees.mjs (the Claude Code tree).
-// Usage: node scripts/generate-omp-tree.mjs [--check] [--accept-dropped-rows]
-// Writing fails when a skill or agent would carry fewer adapter rows than its copy in the tree on disk, unless
-// --accept-dropped-rows is passed. --check compares the tree on disk with what it would write.
+// Usage: node scripts/generate-omp-tree.mjs [--check | --draft | --capture <tree path>...]
+// The tree speaks omp, so writing fails while a generated page still names Cursor, another harness, or a model (see
+// LEFTOVERS). To fix one: `--draft` writes the tree anyway and lists each leftover, you edit the generated file under
+// plugins/pstack/ until it reads as omp, and `--capture <tree path>` keeps that edit as adapter/patches/<path>.patch.
+// --check compares the tree on disk with what it would write.
 //
 // The plugin version is `<upstream version>-omp.<n>`. `n` restarts at 1 when upstream's version changes and goes up
 // by one whenever the generated content changes without it, so `omp plugin upgrade` sees every change.
 // release.json records the version and a digest of the content it was cut from.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative as nativeRelative, sep } from "node:path";
@@ -38,31 +40,18 @@ const ADAPTER_AGENTS = join(ROOT_DIRS[ADAPTER_ROOT], "agents");
 // `omp.extensions`, which is how a marketplace install loads them.
 const ADAPTER_EXTENSIONS = join(ROOT_DIRS[ADAPTER_ROOT], "extensions");
 const ADAPTER_SOURCE = join(ROOT_DIRS[ADAPTER_ROOT], "omp.md");
-// The adapter ships as a hidden skill so every skill, agent, and subagent reaches it by one URL, with no path to work out.
+// The adapter ships as a skill the model finds by its description when a Cursor name reaches the session from outside.
 const ADAPTER_SKILL = "pstack-omp-adapter";
 const ADAPTER = `skills/${ADAPTER_SKILL}/SKILL.md`;
 const ADAPTER_FRONTMATTER = [
   "---",
   `name: ${ADAPTER_SKILL}`,
-  "description: Maps the Cursor names in pstack skills and agents (Task, AskQuestion, subagent fields, model slugs, ~/.cursor paths) to omp. Read it before following a pstack skill in omp.",
-  "disable-model-invocation: true",
+  "description: Maps a Cursor name to omp when one reaches the session from outside pstack's own text, such as a user's Cursor habit, a pasted upstream pstack file, or a github.com/cursor/plugins link.",
   "---",
   "",
   "",
 ].join("\n");
 const GUIDE = "docs/guide";
-// The README and the guide are written for Cursor. The note under the H1 of the README and of every guide page gives
-// omp's install commands and command form, and names the Cursor-only steps omp skips. Every guide page carries it: a
-// page without the note shows Cursor commands (`/poteto-mode <task>`, Custom Modes, `/loop`, cloud subagents) as if
-// they worked in omp.
-const GUIDE_NOTE = "guide-note.md";
-const GUIDE_NOTE_PAGES = [
-  "README.md",
-  ...readdirSync(join(PSTACK, GUIDE))
-    .filter((name) => name.endsWith(".md"))
-    .sort()
-    .map((name) => `${GUIDE}/${name}`),
-];
 const TREE = "plugins/pstack";
 const OUT = join(ROOT, TREE);
 const MARKETPLACE = ".omp-plugin/marketplace.json";
@@ -72,16 +61,16 @@ const FORK = "https://github.com/joseotaviorf/pstack-omp";
 const RELEASE = "release.json";
 const COMMAND = "node scripts/generate-omp-tree.mjs";
 const CHECK = process.argv.includes("--check");
+const DRAFT = process.argv.includes("--draft");
+const CAPTURE = process.argv.includes("--capture")
+  ? process.argv.slice(process.argv.indexOf("--capture") + 1).map((path) => path.replace(/^(\.\/)?plugins\/pstack\//, ""))
+  : [];
 const GITHUB = "https://github.com/cursor/plugins";
 // Upstream's Claude Code generator keys each Cursor name its skills use in its TERMS list, so a changed list is the
-// signal to port the new names to adapter/omp.md and TERMS here. The sync vendors that script for this. Upstream's
-// Claude Code adapter itself changes with every new default model, which adapter/omp.md does not mirror row for row.
+// signal that upstream text uses a new Cursor name: add it to LEFTOVERS here. The sync vendors that script for this.
 const UPSTREAM_GENERATOR = join(UPSTREAM, "scripts/generate-pstack-harness-trees.mjs");
 const UPSTREAM_TERMS_SHA256 = "a11c0e10a32674256565dcbc0f2d477920e70fcd43dcd636991b776c5fc66f2f";
-// setup-pstack's rule block, whose role lines hold the default slugs. The adapter maps each one by name.
-const DEFAULT_RULE = /^# budget:.*\n((?:[a-z][a-z ,-]*: .+\n)+)/m;
-// The adapter routes to setup-pstack, poteto-mode, deslop, control-cli, control-ui, verify-this, and pstack-skill-creator, and
-// the README names poteto-help.
+// The adapter routes to pstack-skill-creator, and poteto-mode, setup-pstack, and the README name the others.
 const REQUIRED_SKILLS = ["setup-pstack", "poteto-mode", "poteto-help", "deslop", "control-cli", "control-ui", "verify-this", "pstack-skill-creator"];
 // Upstream skills the tree leaves out, each with the reason. They are not copied, classified, or routed to, and a
 // relative link to one points at cursor/plugins `main` like any other upstream file the tree lacks.
@@ -98,6 +87,8 @@ const OVERLAYS_DIR = join(ROOT_DIRS[ADAPTER_ROOT], "overlays");
 const OVERLAYS = {
   // Upstream's fills LAST_CHAT from Cursor transcripts, which omp never writes.
   "skills/poteto-mode/scripts/worktree-audit.sh": "06be04b38346ded24ce761d373726f98cd9b9737f20ec98214e88b5f08f521b8",
+  // Upstream's writes a Cursor model rule; in omp the operator's model roles pick models, so the skill shows the routing.
+  "skills/setup-pstack/SKILL.md": "9347e6a17d41c92fd9d57e689c63d81defbd63df18dbcd5e9858ab03de5994ea",
 };
 // adapter/patches holds small fixes to upstream files, each a unified diff at its tree path plus `.patch`. A patch
 // applies to the file as the tree would ship it otherwise, so an upstream change under it fails the build until it is
@@ -105,62 +96,28 @@ const OVERLAYS = {
 const PATCHES_DIR = join(ROOT_DIRS[ADAPTER_ROOT], "patches");
 const LINK = /\]\(([^)\s]+)\)/g;
 
-// Every Cursor name a skill uses needs a row in the omp adapter, and its key picks the rows a skill carries, so each
-// key is the text of one row or a section heading. The keys are the upstream Claude Code generator's, with each value
-// of `readonly` and `environment` keyed apart and its grok- and gpt- keys folded into gemini-, plus cursor-team-kit,
-// whose skills pstack names and this tree ships, and Cursor's create-skill, /loop, /visualize, Custom Modes, Plan Mode,
-// Projects, sidebar chats, and install commands, which the Claude Code tree leaves unmapped. The pinned chats key skips
-// a bare "sidebar": poteto-help's "Customize in the sidebar" is an install step, which the /add-plugin row covers.
-// worker.md keys poteto-mode's kickoff line, whose absolute path in omp is the plugin cache's, which changes with every
-// pstack version.
-// A key that stops matching drops its rows with no error. Upstream 0.15.43 reworded reflect to "the active transcript"
-// and "the whole transcript", which the agent-transcripts key did not match, so that sync shipped reflect without its
-// transcripts row. A bare "transcript" would also match the terminal transcripts of control-cli and verify-this. Writing
-// the tree now fails when a file would lose a row the tree on disk has; see the guard below.
-const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call|spawn)/ },
-  { key: "`AskQuestion`", re: /AskQuestion/ },
-  { key: "todolist", re: /\btodo ?list\b/i },
-  { key: "generalPurpose", re: /generalPurpose/ },
-  { key: "poteto-agent", re: /poteto-agent/ },
-  { key: "comment-sicko", re: /comment-sicko/ },
-  { key: "`readonly: true`", re: /readonly: true|readonly\/Ask|\breadonly (judge|subagent|agent|reviewer)s?\b/ },
-  { key: "`readonly: false`", re: /readonly: false|readonly strips MCP/ },
-  { key: "`environment: \"cloud\"`", re: /environment: "cloud"/ },
-  { key: "`environment: \"local\"`", re: /environment: "local"/ },
-  { key: "cloud_base_branch", re: /cloud_base_branch/ },
-  { key: "`run_in_background: true`", re: /run_in_background/ },
-  { key: "`resume`", re: /`resume`|\b[Rr]esume (an existing |a |the )?(sub)?agent|resume one\b/ },
-  { key: "`file_attachments`", re: /file_attachments/ },
-  { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-  { key: "gemini-", re: /\b(gemini|grok|gpt)-\d/ },
-  { key: "inherit-parent", re: /inherit-parent/ },
-  { key: "pstack-models.mdc", re: /pstack-models\.mdc|`\/setup-pstack` rule/ },
-  { key: ".cursor/skills/", re: /\.cursor\/skills/ },
-  { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
-  { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
-  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects|\b(active|whole) transcript\b/ },
-  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool|Project workers?|Cursor Projects?/ },
-  { key: "cursor-team-kit", re: /cursor-team-kit/ },
-  { key: "create-skill", re: /create-skill/ },
-  { key: "/loop", re: /`\/loop`|\/loop (until|\d)/ },
-  { key: "Custom Mode", re: /Custom Modes?|custom modes?/ },
-  { key: "Plan Mode", re: /Plan Mode/ },
-  { key: "/add-plugin", re: /\/add-plugin|\/plugin install/ },
-  { key: "`/visualize`", re: /`\/visualize`/ },
-  { key: "pinned chats", re: /\bpinned (and active )?chats?\b/ },
-  { key: "worker.md", re: /worker\.md/ },
-  { key: "Claude Code", re: /[Cc]laude [Cc]ode|cursor\.com\/docs/ },
-  { key: "root agent's store", re: /root agent's store/ },
-  { key: "`/recall`", re: /\/recall\b|\/reflect\b|\*\*recall\*\*|\*\*reflect\*\*/ },
-  { key: "reasoning level", re: /reasoning level/ },
-  { key: "git add <files>", re: /git add <files>|Commit liberally/ },
-  { key: "every rename", re: /Spot-check every rename/ },
-  { key: "instrumentation", re: /instrumentation|CDP eval/ },
-  { key: "playwright", re: /playwright|temporary local harness/i },
-  { key: "own worktree", re: /own (git )?worktree|git worktree|across worktrees/ },
+// The tree speaks omp. No generated skill, agent, README, or guide page may name Cursor, another harness, a Cursor-only
+// field, tool, or path, or a model: models come from omp's model roles, so the text names the agent bound to a role.
+// A row in a mapping table is advice the model weighs against the sentence beside the step it is running, and the
+// sentence wins: with rows alone, Sonnet 5 named `.cursor/skills/` for a skill edit in 6 of 15 runs, and in 0 of 26
+// once the text named the omp folder. So the text itself is fixed, and writing fails while a page matches one of these.
+// The adapter skill is exempt: it maps the Cursor names a user or an upstream link brings in.
+const LEFTOVERS = [
+  /\bCursor\b|\.cursor\b|cursor\.(?:com|sh)|cursor-team-kit/,
+  /\bClaude Code\b|\bGrok Build\b|\bComposer\b|Agents Window|Custom Modes?\b|Plan Mode/,
+  /subagent_type|generalPurpose|run_in_background|\breadonly: (?:true|false)|environment: "|cloud_base_branch|file_attachments|is_background/,
+  /AskQuestion|`Task`|\bTask (?:tool|subagent|call|spawn)|SwitchMode|TodoWrite|update_state|SendToUser/,
+  /\btodolist\b/i,
+  /pstack-models|inherit-parent|\.mdc\b/,
+  /[Cc]loud [Aa]gents?|Project workers?|agent-transcripts|\/add-plugin|\/plugin install|create-skill/,
+  // Origin is Cursor's own forge; omp users reach GitHub through the `github` tool and `gh`.
+  /\bOrigin\b|\borigin pr\b/,
+  /\b(?:claude|gemini|gpt|grok|composer|kimi|glm|deepseek)-\d/i,
+  /\b(?:Claude|Opus|Sonnet|Haiku|Fable|Gemini|Grok|GPT|Codex)\b/,
 ];
-const ROUTE_KEY = "Run another pstack skill";
+// Phrases that recur across upstream files, each swapped for its omp wording in every skill, agent, README, and guide
+// page before patches apply. A pair that matches nothing fails the build, so it goes when upstream rewords.
+const REWRITES = "rewrites.json";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function walk(dir) {
@@ -238,27 +195,9 @@ const rootOf = (path) =>
     ? ADAPTER_ROOT
     : skills.find(({ name }) => `${path}/`.startsWith(`skills/${name}/`))?.root ?? "pstack";
 
-// The adapter's `## ` sections: prose before the table, and the table's rows.
 const adapter = readFileSync(ADAPTER_SOURCE, "utf8");
-const sections = [];
-for (const line of adapter.split("\n")) {
-  if (line.startsWith("## ")) sections.push({ heading: line.slice(3).trim(), prose: [], rows: [] });
-  else if (!sections.length) continue;
-  else if (/^\| (Cursor \| omp|--- \| ---) \|$/.test(line)) continue;
-  else if (line.startsWith("| ")) sections.at(-1).rows.push(line);
-  else sections.at(-1).prose.push(line);
-}
-const paragraphs = (lines) => lines.join("\n").trim();
-
-// The rows are the translation, with one exception: the adapter's "Rewritten paths" table is applied to the text of
-// every skill and agent, and of the README and the guide, so they name the folders the skills write to. A row is
-// advice the model weighs against the skill's own words, and for a folder to write to it lost: with rows alone,
-// Sonnet 5 named `.cursor/skills/` as the place for a skill edit in 6 of 15 runs, and in 0 of 26 once the text itself
-// named the omp folder. Add a pair there only for a path a test run shows a model copying. MAINTAINING.md has the
-// numbers.
-const REWRITE_SECTION = "Rewritten paths";
-const rewrites = (sections.find((section) => section.heading === REWRITE_SECTION)?.rows ?? [])
-  .map((row) => row.match(/^\| `([^`]+)` \| `([^`]+)` \|$/)?.slice(1) ?? [row])
+const rewrites = JSON.parse(readFileSync(join(ROOT_DIRS[ADAPTER_ROOT], REWRITES), "utf8"))
+  .map(({ from, to }) => [from, to])
   .sort(([a], [b]) => b.length - a.length);
 
 // Bundled skills arrive with pstack, so they must not auto-trigger in sessions that don't use pstack. They load through
@@ -292,90 +231,20 @@ const forOmp = (body, agent) =>
     if (!SPAWNING_AGENTS.includes(agent) || /^spawns:/m.test(routed)) return routed;
     return routed.replace(/\n---$/, '\nspawns: "*"\n---');
   });
+// Upstream names a skill as the command `/name`; omp runs a plugin skill as `/skill:name`.
+const SKILL_COMMAND = new RegExp(`(?<![\\w/.:-])/(${skillNames.join("|")})(?![\\w/:-])`, "g");
 const rewritten = new Set();
 function source(path) {
-  return rewrites.reduce((body, [from, to]) => {
-    if (to === undefined || !body.includes(from)) return body;
-    rewritten.add(from);
-    return body.replaceAll(from, to);
-  }, readFileSync(path, "utf8"));
-}
-
-// Cursor names used in `paths`, and whether `entry` has an H1 to put the adapter rows under.
-function classify(paths, entry, self) {
-  const others = skillNames.filter((name) => name !== self).join("|");
-  const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
-  const linksToSkill = (line, name) => line.includes(`(../${name}/`);
-  const namesBareSkill = (line) =>
-    [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
-  const usesCursorNames = new Set();
-  for (const path of paths) {
-    const body = source(path);
-    for (const term of TERMS) if (term.re.test(body)) usesCursorNames.add(term.key);
-    if (body.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
-  }
-  const wrap = usesCursorNames.size > 0 && /^# /m.test(source(entry));
-  return { usesCursorNames, wrap };
-}
-
-// A skill also follows the playbooks and references it links in other skills, such as no-prose's link to poteto-mode's
-// Eval playbook, so it carries their rows too. A linked SKILL.md carries its own rows.
-function linkedPages(pages, dir) {
-  const inOtherSkill = (path) => !path.startsWith(dir + sep) && skills.some((skill) => path.startsWith(skillDir(skill) + sep));
-  return pages
-    .flatMap((from) => [...readFileSync(from, "utf8").matchAll(LINK)].map(([, href]) => join(dirname(from), href.replace(/[#?].*/, ""))))
-    .filter((path) => path.endsWith(".md") && !path.endsWith(`${sep}SKILL.md`) && inOtherSkill(path) && existsSync(path));
-}
-
-const classes = new Map([
-  ...skills.filter(({ root }) => root !== ADAPTER_ROOT).map((skill) => {
-    const dir = skillDir(skill);
-    const md = walk(dir).filter((path) => path.endsWith(".md"));
-    return [
-      `skills/${skill.name}/SKILL.md`,
-      { ...classify([...md, ...linkedPages(md, dir)], join(dir, "SKILL.md"), skill.name), name: skill.name, what: "skill" },
-    ];
-  }),
-  ...agents.map((agent) => {
-    const path = join(AGENTS, agent);
-    return [`agents/${agent}`, { ...classify([path], path), name: agent.replace(/\.md$/, ""), what: "prompt" }];
-  }),
-]);
-
-// Each skill and agent carries the adapter rows for the Cursor names it uses, because models rarely open a separate
-// adapter file. A key matches the rows that contain it, or a whole section by heading; a section named after the
-// skill, such as setup-pstack, rides along whole.
-function mappingFor({ usesCursorNames, name, what }) {
-  const picked = new Set();
-  const missing = [];
-  for (const key of usesCursorNames) {
-    const hits = sections.flatMap((section) =>
-      section.heading === key ? section.rows : section.rows.filter((row) => row.includes(key)),
-    );
-    if (hits.length === 0) missing.push(key);
-    for (const row of hits) picked.add(row);
-  }
-  const used = sections.filter((section) => section.rows.some((row) => picked.has(row)));
-  const own = sections.find((section) => section.heading === name);
-  const rows = used.flatMap((section) => section.rows.filter((row) => picked.has(row)));
-  const block = [
-    `This session runs in omp, not Cursor. Map the Cursor names in this ${what} with these rows. \`skill://${ADAPTER_SKILL}\` has the full map. ` +
-      "If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. " +
-      "Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. " +
-      "Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.",
-    ...used.map((section) => paragraphs(section.prose)).filter(Boolean),
-    ["| Cursor | omp |", "| --- | --- |", ...rows].join("\n"),
-    ...(own ? [paragraphs(own.prose)] : []),
-  ];
-  return { text: block.join("\n\n"), missing, rows };
+  return rewrites
+    .reduce((body, [from, to]) => {
+      if (!body.includes(from)) return body;
+      rewritten.add(from);
+      return body.replaceAll(from, to);
+    }, readFileSync(path, "utf8"))
+    .replace(SKILL_COMMAND, "/skill:$1");
 }
 
 const problems = [];
-const users = new Map();
-for (const [path, { usesCursorNames, wrap }] of classes) {
-  if (usesCursorNames.size > 0 && !wrap) problems.push(`${path} uses Cursor names but has no H1`);
-  for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), path]);
-}
 for (const [index, skill] of skills.entries()) {
   const folder = relative(ROOT, skillDir(skill));
   const twin = skills.slice(0, index).find(({ name }) => name === skill.name);
@@ -428,25 +297,8 @@ if (upstreamTerms === undefined) {
   problems.push(`upstream/${relative(UPSTREAM, UPSTREAM_GENERATOR)} has no TERMS list. Find where upstream now keys its Cursor names`);
 } else if (upstreamTermsHash !== UPSTREAM_TERMS_SHA256) {
   problems.push(
-    `upstream changed TERMS in upstream/${relative(UPSTREAM, UPSTREAM_GENERATOR)} (sha256 ${upstreamTermsHash}). Port its new Cursor names to adapter/omp.md and TERMS, then update UPSTREAM_TERMS_SHA256`,
+    `upstream changed TERMS in upstream/${relative(UPSTREAM, UPSTREAM_GENERATOR)} (sha256 ${upstreamTermsHash}). Add its new Cursor names to LEFTOVERS, then update UPSTREAM_TERMS_SHA256`,
   );
-}
-const defaultRule = readFileSync(join(PSTACK, "skills/setup-pstack/SKILL.md"), "utf8").match(DEFAULT_RULE)?.[1];
-if (defaultRule === undefined) problems.push("skills/setup-pstack/SKILL.md has no `# budget:` line followed by role lines");
-const defaultSlugs = new Set(
-  (defaultRule ?? "")
-    .split("\n")
-    .flatMap((line) => line.slice(line.indexOf(": ") + 2).split(","))
-    .map((slug) => slug.trim())
-    .filter((slug) => slug && slug !== "inherit-parent" && slug !== "auto"),
-);
-for (const slug of defaultSlugs) {
-  if (!adapter.includes(`\`${slug}\``)) problems.push(`setup-pstack defaults to ${slug}, which adapter/omp.md does not map. Add it to the setup-pstack Defaults line`);
-}
-for (const page of GUIDE_NOTE_PAGES) {
-  const path = join(PSTACK, page);
-  if (!existsSync(path)) problems.push(`${page} is gone, but adapter/${GUIDE_NOTE} goes under its H1. Update GUIDE_NOTE_PAGES`);
-  else if (!/^# /m.test(readFileSync(path, "utf8"))) problems.push(`${page} has no H1 to put adapter/${GUIDE_NOTE} under`);
 }
 const overlays = existsSync(OVERLAYS_DIR) ? walk(OVERLAYS_DIR).map((path) => relative(OVERLAYS_DIR, path)) : [];
 for (const path of overlays) {
@@ -474,30 +326,6 @@ for (const path of patches) {
 const upstreamManifest = JSON.parse(readFileSync(join(PSTACK, "plugin.json"), "utf8"));
 if (!/^\d+\.\d+\.\d+$/.test(upstreamManifest.version)) {
   problems.push(`plugin.json version ${JSON.stringify(upstreamManifest.version)} is not MAJOR.MINOR.PATCH`);
-}
-// A TERMS key that stops matching upstream's wording drops its row silently, so writing the tree fails when a file
-// would lose an adapter row its copy on disk carries. A row is known by its first cell, so rewording its omp column is
-// not a drop. --check skips this, since there the tree on disk is the tree being checked.
-const firstCell = (row) => row.split(/(?<!\\)\|/)[1].trim();
-const adapterCells = new Set(sections.flatMap((section) => section.rows.map(firstCell)));
-const guardRows = !CHECK && !process.argv.includes("--accept-dropped-rows");
-for (const [path, entry] of classes) {
-  const { missing, rows } = entry.wrap ? mappingFor(entry) : { missing: [], rows: [] };
-  for (const key of missing) problems.push(`adapter/omp.md has no row or section for ${key}, used by ${path}`);
-  if (!guardRows || !existsSync(join(OUT, path))) continue;
-  const carried = new Set(rows.map(firstCell));
-  const onDisk = readFileSync(join(OUT, path), "utf8").split("\n").filter((line) => line.startsWith("| ")).map(firstCell);
-  for (const cell of new Set(onDisk)) {
-    if (adapterCells.has(cell) && !carried.has(cell)) {
-      problems.push(
-        `${path} no longer carries the adapter row ${cell}, which the tree on disk has. If it still relies on that Cursor name, widen its key in TERMS. Otherwise rerun with --accept-dropped-rows`,
-      );
-    }
-  }
-}
-for (const [from, to] of rewrites) {
-  if (to === undefined) problems.push(`adapter/omp.md "${REWRITE_SECTION}" row is not two code spans: ${from}`);
-  else if (!rewritten.has(from)) problems.push(`adapter/omp.md "${REWRITE_SECTION}" row ${from} matches nothing upstream. Delete the row`);
 }
 for (const agent of agents) {
   const pin = frontmatterField(readFileSync(join(AGENTS, agent), "utf8"), "model");
@@ -533,7 +361,7 @@ function patched(path, bytes) {
   for (let i = 0; i < diff.length; i++) {
     const head = diff[i].match(/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@/);
     if (!head) continue;
-    const hunk = { old: [], new: [], start: Number(head[1]) - 1 };
+    const hunk = { old: [], new: [], start: Number(head[1]) - (head[2] === "0" ? 0 : 1) };
     for (let [left, right] = [Number(head[2] ?? 1), Number(head[3] ?? 1)]; left > 0 || right > 0; ) {
       const line = diff[++i] ?? "";
       if (line.startsWith("\\")) continue;
@@ -596,22 +424,6 @@ function render() {
     }),
   );
   files.set(ADAPTER, { bytes: Buffer.from(ADAPTER_FRONTMATTER + adapter), executable: false });
-  const underH1 = (path, block) => {
-    files.get(path).bytes = Buffer.from(text(files.get(path).bytes).replace(/^(# .*)\n+/m, (_, h1) => `${h1}\n\n${block}\n\n`));
-  };
-  for (const [path, entry] of classes) if (entry.wrap) underH1(path, mappingFor(entry).text);
-  // Playbooks and references carry no rows of their own, so a subagent briefed straight to one reads Cursor names
-  // with no mapping beside them. One line under the H1 points at the adapter, gated on the same TERMS match.
-  const pointer = `This session runs in omp, not Cursor: \`skill://${ADAPTER_SKILL}\` maps the Cursor names below.`;
-  for (const [path, entry] of files) {
-    if (!/^skills\/[^/]+\/(playbooks|references)\/.*\.md$/.test(path) || rootOf(path) === ADAPTER_ROOT) continue;
-    const body = text(entry.bytes);
-    if (!/^#{1,6} /m.test(body) || body.includes(pointer)) continue;
-    if (!TERMS.some((term) => term.re.test(body))) continue;
-    entry.bytes = Buffer.from(body.replace(/^(#{1,6} .*)\n+/m, (_, h1) => `${h1}\n\n${pointer}\n\n`));
-  }
-  const guideNote = readFileSync(join(ROOT_DIRS[ADAPTER_ROOT], GUIDE_NOTE), "utf8").trim();
-  for (const page of GUIDE_NOTE_PAGES) underH1(page, guideNote);
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
   // cursor-team-kit is Cursor's copyright, not pstack's, so each of its skills carries the kit's LICENSE.
   for (const { name, root } of skills) {
@@ -629,22 +441,62 @@ function render() {
       }),
     );
   }
-  for (const path of patches) {
+  for (const path of CAPTURE.length > 0 ? [] : patches) {
     const entry = files.get(path);
     if (!entry) {
       problems.push(`adapter/patches/${path}.patch patches ${path}, which is not in the tree. Delete it`);
       continue;
     }
     const { bytes, problem } = patched(path, entry.bytes);
-    if (problem) problems.push(problem);
+    // A draft ships the file unpatched, so the edit can be ported in place and captured again.
+    if (problem && DRAFT) console.log(`STALE ${problem}`);
+    else if (problem) problems.push(problem);
     else files.set(path, { ...entry, bytes });
   }
   for (const path of Object.keys(OVERLAYS)) files.set(path, file(join(OVERLAYS_DIR, path)));
   return files;
 }
 
-// omp installs only the tree, so a relative link that works from upstream/ has to work inside the tree too.
 const files = render();
+// --capture keeps each named file's edit under plugins/pstack/ as its patch: the diff from the file as the tree would
+// ship it with no patch. A file left as generated loses its patch.
+if (CAPTURE.length > 0) {
+  for (const path of CAPTURE) {
+    const base = files.get(path);
+    if (!base || rootOf(path) === ADAPTER_ROOT || Object.hasOwn(OVERLAYS, path)) {
+      console.log(`FAIL ${path} is no upstream file of the tree. Edit adapter files and overlays under adapter/ directly`);
+      process.exit(1);
+    }
+    const patch = join(PATCHES_DIR, `${path}.patch`);
+    const labels = ["--label", `a/${path}`, "--label", `b/${path}`];
+    const diff = spawnSync("diff", ["-U1", ...labels, "-", join(OUT, path)], { input: base.bytes, encoding: "utf8" });
+    if (diff.status === 0) rmSync(patch, { force: true });
+    else if (diff.status === 1) {
+      mkdirSync(dirname(patch), { recursive: true });
+      writeFileSync(patch, diff.stdout);
+    } else {
+      console.log(`FAIL diff could not compare ${path}: ${diff.stderr}`);
+      process.exit(1);
+    }
+    console.log(`${diff.status === 0 ? "unpatched" : "captured"} ${path}`);
+  }
+  process.exit(0);
+}
+for (const [from, to] of rewrites) {
+  if (typeof from !== "string" || typeof to !== "string") problems.push(`adapter/${REWRITES} has a pair that is not two strings: ${from}`);
+  else if (!rewritten.has(from)) problems.push(`adapter/${REWRITES} pair ${JSON.stringify(from)} matches nothing upstream. Delete it`);
+}
+// Each line of a generated page that still names Cursor, another harness, or a model. See LEFTOVERS.
+const leftovers = [...files]
+  .filter(([path]) => path.endsWith(".md") && path !== ADAPTER)
+  .flatMap(([path, { bytes }]) =>
+    text(bytes)
+      .split("\n")
+      .flatMap((line, index) => LEFTOVERS.flatMap((pattern) => line.match(pattern) ?? []).map((name) => `${TREE}/${path}:${index + 1}: ${name}`)),
+  );
+if (DRAFT) for (const leftover of leftovers) console.log(`LEFT ${leftover}`);
+else for (const leftover of leftovers) problems.push(`${leftover} is not omp. Fix the text in place after --draft, then --capture it`);
+// omp installs only the tree, so a relative link that works from upstream/ has to work inside the tree too.
 // A link is relative when it is neither empty nor absolute; an anchor inside the same file is neither.
 const relativeLink = (href) => {
   const bare = href.replace(/[#?].*/, "");
@@ -800,8 +652,10 @@ if (CHECK) {
   }
   console.log(`${TREE} is up to date.`);
 } else {
+  // A draft writes only the tree, so release.json and the catalog keep the last real version.
+  const written = [...outputs].filter(([path]) => !DRAFT || path.startsWith(`${TREE}/`));
   rmSync(OUT, { recursive: true, force: true });
-  for (const [path, { bytes, executable }] of outputs) {
+  for (const [path, { bytes, executable }] of written) {
     mkdirSync(dirname(join(ROOT, path)), { recursive: true });
     writeFileSync(join(ROOT, path), bytes);
     chmodSync(join(ROOT, path), executable ? 0o755 : 0o644);
@@ -809,15 +663,11 @@ if (CHECK) {
   if (INDEX_MODES) {
     // An untracked file gets mode 100644 from `git add`, and a tracked one keeps its index mode.
     for (const [flag, want] of [["+x", true], ["-x", false]]) {
-      const paths = [...outputs]
+      const paths = written
         .filter(([path, { executable }]) => executable === want && (INDEX_MODES.get(path) ?? false) !== want)
         .map(([path]) => path);
       if (paths.length > 0) execFileSync("git", ["add", `--chmod=${flag}`, "--", ...paths], { cwd: ROOT });
     }
   }
-  const wrapped = [...classes].filter(([, { wrap }]) => wrap);
-  const count = (prefix) => wrapped.filter(([path]) => path.startsWith(prefix)).length;
-  console.log(
-    `${version}: ${skills.length} skills, ${count("skills/")} SKILL.md files and ${count("agents/")} agents with adapter rows`,
-  );
+  console.log(`${version}: ${skills.length} skills${DRAFT ? `, a draft with ${leftovers.length} leftovers` : ""}`);
 }

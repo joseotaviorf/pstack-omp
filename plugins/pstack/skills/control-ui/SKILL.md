@@ -6,13 +6,7 @@ disable-model-invocation: true
 
 # Control UI
 
-This session runs in omp, not Cursor. Map the Cursor names in this skill with these rows. `skill://pstack-omp-adapter` has the full map. If a Cursor field has no row in either, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user. Where the operator's own `RULES.md` or `AGENTS.md` sets a limit this text loosens, the operator's rule wins.
-
-| Cursor | omp |
-| --- | --- |
-| Assemble a temporary local harness, `import { chromium } from "playwright"` | When the repo has no harness, `eval` `browser.open({ name, url })` drives a headless tab with screenshots and CDP; the `computer` tool drives a native or Electron window. Do not install Playwright for a probe. |
-
-Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise assemble a temporary local harness around the app's dev server or Chromium debug port.
+Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise drive a page with `eval` `browser.open({ name, url })` (a headless tab with screenshots and CDP), and assemble a temporary local harness around the app's dev server or Chromium debug port only when you need CDP the tab lacks.
 
 ## What It Is Used For
 
@@ -26,14 +20,14 @@ Use local browser automation to verify UI behavior with evidence. First reuse th
 
 1. Start the app locally using the repo's documented dev command.
 2. Discover existing local harnesses: Playwright tests, Cypress specs, Storybook, browser scripts, Electron launch scripts, or snapshot tools.
-3. For a web app, connect to the local URL with the existing browser tooling.
+3. For a web app, connect to the local URL with the repo's harness if it has one, else with `eval` `browser.open({ name, url })`.
 4. For Electron/Chromium, enable a remote debugging port when supported.
 5. Select the correct page by stable app markers, not by tab order alone.
 6. Prefer accessibility roles, labels, and stable `data-*` selectors over coordinates.
 
 ## Generic Web Harness
 
-Use the repo's installed browser tooling when possible. If the repo already has Playwright, a minimal one-off probe looks like:
+Use the repo's installed browser tooling when possible. If the repo has no harness, use `eval` `browser.open({ name, url })` for the page instead of installing Playwright for a probe. If the repo already has Playwright, a minimal one-off probe looks like:
 
 ```javascript
 import { chromium } from "playwright";
@@ -50,7 +44,7 @@ Do not add Playwright as a project dependency just for this probe unless the use
 
 ## Generic CDP Harness
 
-For Electron or a Chromium app launched with `--remote-debugging-port=<port>`, connect over CDP:
+For Electron or a Chromium app launched with `--remote-debugging-port=<port>`, connect over CDP with the repo's installed tooling (do not install Playwright for this):
 
 ```javascript
 import { chromium } from "playwright";

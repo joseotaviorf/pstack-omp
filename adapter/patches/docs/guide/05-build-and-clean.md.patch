@@ -1,0 +1,7 @@
+--- a/docs/guide/05-build-and-clean.md
++++ b/docs/guide/05-build-and-clean.md
+@@ -58,3 +58,3 @@
+ 
+-The [Opening a PR playbook](../../skills/poteto-mode/playbooks/opening-a-pr.md) runs `/skill:deslop` on the diff before each commit, and poteto-mode applies [`/skill:unslop`](../../skills/unslop/SKILL.md) to the PR description and commit bodies. `/skill:deslop` ships in the `cursor-team-kit` plugin, not in pstack. If you don't have it, ask for the same outcome in plain words: remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits.
++The [Opening a PR playbook](../../skills/poteto-mode/playbooks/opening-a-pr.md) runs `/skill:deslop` on the diff before each commit, and poteto-mode applies [`/skill:unslop`](../../skills/unslop/SKILL.md) to the PR description and commit bodies. `/skill:deslop` ships with pstack for omp, so there is nothing else to install: remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits.
+ 

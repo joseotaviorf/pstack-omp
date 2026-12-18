@@ -1,0 +1,12 @@
+--- a/docs/guide/03-understand.md
++++ b/docs/guide/03-understand.md
+@@ -58,3 +58,3 @@
+ 
+-[`/skill:recall`](../../skills/recall/SKILL.md) mines your own recent chats plus the shared record (issues, prior fixes, errors still firing) and hands back a brief on where things stand and what's next. Your old chats hold context that a fresh agent lacks, so start new work on an old topic by loading it first, then hand over the new input:
++[`/skill:recall`](../../skills/recall/SKILL.md) mines your past sessions plus the shared record (issues, prior fixes, errors still firing) and hands back a brief on where things stand and what's next. Your old sessions hold context that a fresh agent lacks, so start new work on an old topic by loading it first, then hand over the new input:
+ 
+@@ -64,3 +64,3 @@
+ 
+-If you want to resume one specific chat, that's the Session pickup playbook below, not `/skill:recall`.
++If you want to resume one specific past session, that's the Session pickup playbook below, not `/skill:recall`.
+ 

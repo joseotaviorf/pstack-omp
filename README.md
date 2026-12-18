@@ -20,14 +20,14 @@ New to pstack? Read the [pstack guide](plugins/pstack/docs/guide/README.md). Stu
 
 ## differences in omp
 
-pstack is written for Cursor. Each skill carries the omp mapping for the Cursor names it uses, so most of pstack works as written. These parts change:
+pstack is written for Cursor. This tree rewrites its skills, agents, and guide to name omp's own tools, agents, paths, and commands, so the text reads as omp and never names a model. These parts change:
 
 - Upstream docs write commands as `/name`. In omp, type `/skill:name`.
 - `omp -p` passes `/skill:name` through as plain text. There, write `read skill://<name> and follow it: <task>` instead.
 - Cursor keeps poteto mode on through a Custom Mode. omp has no Custom Modes, so pstack ships an extension: after `/poteto-mode on`, it adds `poteto-mode` to the main session's system prompt on every turn, until `/poteto-mode off`. Sessions start with it off, and resuming a session keeps its setting. Subagents don't get it, because they run on their brief and pstack's worker prompt.
-- pstack names a model for each role. In omp, your model roles decide: code, prose, and judgment run on `poteto-agent`, and trivial edits and verification on omp's `task` agent, both on the `task` role. Panel seats run on `pstack-seat-advisor`, `pstack-seat-plan`, and `pstack-seat-slow` (the `advisor`, `plan`, and `slow` roles). Each role keeps its fallback chain.
+- pstack names a model for each role. In omp, your model roles decide: code, prose, and judgment run on `poteto-agent`, and trivial edits and verification on omp's `task` agent, both on the `task` role. Panel seats run on `pstack-seat-advisor`, `pstack-seat-plan`, and `pstack-seat-slow` (the `advisor`, `plan`, and `slow` roles). Each role keeps its fallback chain. `/skill:setup-pstack` shows the routing and moves an agent to another role.
 - Your own `RULES.md` and `AGENTS.md` win where they are stricter than pstack, such as on commits, merges, production writes, or pull request format.
-- Steps that need a Cursor-only feature are skipped with a one-line note.
+- Steps that need a Cursor-only feature, such as Automations, cloud agents, or Cursor's model rule, are rewritten to their omp counterpart or removed.
 
 ## update
 

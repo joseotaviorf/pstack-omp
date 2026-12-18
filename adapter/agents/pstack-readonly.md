@@ -1,6 +1,6 @@
 ---
 name: pstack-readonly
-description: "Read-only explorer for a pstack role that sets `readonly: true`: it reads, searches, and runs read-only commands, then reports. Its tools carry no edit, write, or ast_edit, so a role that must not touch the working tree spawns it instead of the session's task agent."
+description: "Read-only explorer for a pstack role that must not touch the working tree: it reads, searches, and runs read-only commands, then reports. Its tools carry no edit, write, or ast_edit, so such a role spawns it instead of the session's task agent."
 tools: read, grep, glob, lsp, ast_grep, web_search, bash
 ---
 

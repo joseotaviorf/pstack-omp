@@ -1,0 +1,22 @@
+--- a/docs/guide/04-design.md
++++ b/docs/guide/04-design.md
+@@ -2,3 +2,3 @@
+ 
+-One attempt at a hard design locks in the first shape the model thought of. `/skill:architect` settles types and boundaries before implementation. `/skill:arena` runs several attempts at the same brief and merges the best parts. `/skill:interrogate` has other models try to break the result. When the job is coverage rather than design synthesis, `/skill:swarm` fans out slices or races and aggregates their results.
++One attempt at a hard design locks in the first shape the agent thought of. `/skill:architect` settles types and boundaries before implementation. `/skill:arena` runs several attempts at the same brief and merges the best parts. `/skill:interrogate` has seat agents try to break the result. When the job is coverage rather than design synthesis, `/skill:swarm` fans out slices or races and aggregates their results.
+ 
+@@ -24,3 +24,3 @@
+ 
+-[`/skill:arena`](../../skills/arena/SKILL.md) is the general tool underneath. N subagents attempt the same design or code brief in parallel, each writing to its own worktree or directory. A read-only judge from a different model vendor scores every candidate against a rubric. When no model from another vendor can run, the coordinator skips the judge and picks the base itself. The coordinator reads each candidate end to end, picks a base, grafts in the best ideas from the losers, and verifies the result.
++[`/skill:arena`](../../skills/arena/SKILL.md) is the general tool underneath. N subagents attempt the same design or code brief in parallel, each writing to its own worktree or directory. A read-only judge scores every candidate against a rubric. When no judge can run, the coordinator skips the judge and picks the base itself. The coordinator reads each candidate end to end, picks a base, grafts in the best ideas from the losers, and verifies the result.
+ 
+@@ -40,3 +40,3 @@
+ 
+-The panel comes from your [`/skill:setup-pstack`](../../skills/setup-pstack/SKILL.md) configuration, and you can adjust it per task. Ask for more candidates when the decision matters, fewer when it doesn't:
++The panel seats run on the `advisor`, `plan`, and `slow` omp model roles; [`/skill:setup-pstack`](../../skills/setup-pstack/SKILL.md) shows which role each seat uses. Ask for more candidates when the decision matters, fewer when it doesn't:
+ 
+@@ -62,3 +62,3 @@
+ 
+-[`/skill:interrogate`](../../skills/interrogate/SKILL.md) gives the change and its intent to adversaries on the configured models, and each tries to break it with a run against the real code. Adversaries find different failures. A finding survives only when rerunning its command shows a failure that breaks the intent. The report lists every verified finding with the adversaries that found it, then what each adversary dropped and why, and applies nothing.
++[`/skill:interrogate`](../../skills/interrogate/SKILL.md) gives the change and its intent to adversaries on the panel seats, and each tries to break it with a run against the real code. Adversaries find different failures. A finding survives only when rerunning its command shows a failure that breaks the intent. The report lists every verified finding with the adversaries that found it, then what each adversary dropped and why, and applies nothing.
+ 

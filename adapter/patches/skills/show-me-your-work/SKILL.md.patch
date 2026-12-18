@@ -1,0 +1,15 @@
+--- a/skills/show-me-your-work/SKILL.md
++++ b/skills/show-me-your-work/SKILL.md
+@@ -56,3 +56,3 @@
+ 
+-At the end of the run, before handing back, check the log told the truth. Read this run's transcript under the active workspace's `agent-transcripts/` directory (the system prompt names the path). Don't glob across `~/.cursor/projects/*/`. That reads unrelated private chats. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
++At the end of the run, before handing back, check the log told the truth. Read this run's transcript: `$PI_SESSION_FILE` is this conversation's path, `read session://` lists and renders this project's past sessions, `history://<id>` renders a subagent's, and in `eval` the `archive` namespace searches past sessions. Don't read another project's sessions. That reads unrelated private chats. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
+ 
+@@ -64,5 +64,5 @@
+ 
+-## Cross-model review of the trail
++## Independent review of the trail
+ 
+-Before handing back, spawn a subagent on another vendor's model than the one that did the work. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
++Before handing back, spawn a review subagent on a different role's model than the one that did the work: a `pstack-seat-*` agent bound to a role (`advisor`, `plan`, or `slow`) whose model is from another family. Its result names its model, so say when it ended up in the same family anyway. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Write `solutionSpace` honestly for it (omp sets thinking from it), per the Subagents section of the **poteto-mode** skill.
+ 

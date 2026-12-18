@@ -1,0 +1,17 @@
+--- a/docs/guide/10-recipes-and-pitfalls.md
++++ b/docs/guide/10-recipes-and-pitfalls.md
+@@ -165,3 +165,3 @@
+ - **Enumerating skills in the prompt.** "use /skill:architect then /skill:arena then /skill:interrogate" reorders steps the playbook already sequences. State the goal and constraints. Name a skill only to override a default.
+-- **A vague finish condition.** "make it better" gives `/loop` nothing to check. Give a command or artifact that can pass or fail.
++- **A vague finish condition.** "make it better" gives the loop nothing to check. Give a command or artifact that can pass or fail.
+ - **Leading with your theory of the cause.** The agent searches wherever you pointed. Ask it to restate the problem first, then share your hunch.
+@@ -169,3 +169,3 @@
+ - **Polishing an abstract plan.** Adversarial review of a plan with no code behind it invents risks that will never happen. Settle the open questions with prototypes, then review what got built.
+-- **Parallel agents in one worktree.** They overwrite each other, and nobody can tell which agent changed what. Run them as cloud agents, or say "own worktree per attempt".
++- **Parallel agents in one worktree.** They overwrite each other, and nobody can tell which agent changed what. Run them as isolated `task` workers, or say "own worktree per attempt".
+ - **Looping before you trust the loop.** A loop that can't verify its own work only makes unchecked work faster. Get the verification skill working first.
+@@ -175,3 +175,3 @@
+ - **Accepting every review comment.** Bots and humans both file real catches and noise in one list. `/skill:interrogate` keeps only the findings a rerun proves and lists what it dropped and why, and you can override either way.
+-- **Treating `auto` as a model slug.** `auto` and `inherit-parent` mean "omit the model field so the subagent inherits the parent chat model." [Setup](./01-setup.md) covers the roles.
++- **Naming a model for a worker.** Workers run on omp model roles; name the agent (`poteto-agent`, a `pstack-seat-*` seat, or omp's default `task` agent) and let its role pick the model. [Setup](./01-setup.md) covers the roles.
+ - **Reporting success off a green build.** A build proves it compiles. Ask for the real command, flow, stored value, or profile, and expect the evidence in the reply.

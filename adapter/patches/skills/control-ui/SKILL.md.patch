@@ -1,0 +1,22 @@
+--- a/skills/control-ui/SKILL.md
++++ b/skills/control-ui/SKILL.md
+@@ -8,3 +8,3 @@
+ 
+-Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise assemble a temporary local harness around the app's dev server or Chromium debug port.
++Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise drive a page with `eval` `browser.open({ name, url })` (a headless tab with screenshots and CDP), and assemble a temporary local harness around the app's dev server or Chromium debug port only when you need CDP the tab lacks.
+ 
+@@ -22,3 +22,3 @@
+ 2. Discover existing local harnesses: Playwright tests, Cypress specs, Storybook, browser scripts, Electron launch scripts, or snapshot tools.
+-3. For a web app, connect to the local URL with the existing browser tooling.
++3. For a web app, connect to the local URL with the repo's harness if it has one, else with `eval` `browser.open({ name, url })`.
+ 4. For Electron/Chromium, enable a remote debugging port when supported.
+@@ -29,3 +29,3 @@
+ 
+-Use the repo's installed browser tooling when possible. If the repo already has Playwright, a minimal one-off probe looks like:
++Use the repo's installed browser tooling when possible. If the repo has no harness, use `eval` `browser.open({ name, url })` for the page instead of installing Playwright for a probe. If the repo already has Playwright, a minimal one-off probe looks like:
+ 
+@@ -46,3 +46,3 @@
+ 
+-For Electron or a Chromium app launched with `--remote-debugging-port=<port>`, connect over CDP:
++For Electron or a Chromium app launched with `--remote-debugging-port=<port>`, connect over CDP with the repo's installed tooling (do not install Playwright for this):
+ 

@@ -1,0 +1,7 @@
+[
+  { "from": "~/.cursor/skills/", "to": "~/.omp/agent/skills/" },
+  { "from": ".cursor/skills/", "to": ".omp/skills/" },
+  { "from": "(the system prompt names this path)", "to": "(read session:// for it)" },
+  { "from": "subagent_type: \"poteto-agent\"", "to": "agent: \"poteto-agent\"" },
+  { "from": "subagent_type: \"comment-sicko\"", "to": "agent: \"comment-sicko\"" }
+]

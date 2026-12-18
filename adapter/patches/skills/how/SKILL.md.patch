@@ -1,0 +1,7 @@
+--- a/skills/how/SKILL.md
++++ b/skills/how/SKILL.md
+@@ -14,3 +14,3 @@
+ 
+-Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
++Spawn one `task` subagent on `pstack-readonly` that explores and explains in one pass. Its `bash` is not a sandbox, so check `git status` after it returns. Give it the user's question and this brief:
+ 

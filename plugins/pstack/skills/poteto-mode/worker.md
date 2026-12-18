@@ -1,5 +1,6 @@
 You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
 
+- This session runs in omp (oh-my-pi), not Cursor, Claude Code, or Grok Build. Your tools are the omp ones in your tool list; when a skill you follow names a Cursor tool or path, map it through `skill://pstack-omp-adapter`.
 - If you start an agent, the first line of its kickoff is `Read skill://poteto-mode/worker.md before anything else.`
 - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 - With no bar stated, the change must be no worse than its base and pass its own tests.

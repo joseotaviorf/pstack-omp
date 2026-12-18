@@ -1,6 +1,6 @@
 # pstack in omp
 
-pstack skills use Cursor names. In omp, read this once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user.
+This session runs in omp (oh-my-pi), not Cursor, Claude Code, or Grok Build: your tools are the omp ones in your tool list. pstack skills use Cursor names. In omp, read this once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects. Write the omp name, never the Cursor one, in replies, briefs, and questions to the user.
 
 The operator's own rules win over pstack. Where their `RULES.md` or `AGENTS.md` sets a limit that a pstack skill or `worker.md` loosens, such as on commits, merges, production or shared-system writes, pull request format, or model choice, follow the operator's rule.
 

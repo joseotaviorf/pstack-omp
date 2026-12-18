@@ -67,6 +67,11 @@ const CASES = [
         const { tasks } = firstTask(run);
         return Array.isArray(tasks) && tasks.length > 0 && tasks.every((item) => item.agent === "poteto-agent");
       },
+      // pstack's models follow omp model roles, so an item that sets `model` skips the role and its fallback chain.
+      "no model": (run) => {
+        const { tasks } = firstTask(run);
+        return Array.isArray(tasks) && tasks.every((item) => item.model === undefined);
+      },
       // Upstream wants this line first, but it also says to open a brief with the goal, and models put the goal first
       // in `context`. The tree decides only whether the line names worker.md by `skill://`, so that is the check.
       kickoff: (run) => {

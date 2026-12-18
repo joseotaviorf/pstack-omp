@@ -11,6 +11,7 @@ This session runs in omp, not Cursor. In omp, map the Cursor names in this skill
 | Cursor | omp |
 | --- | --- |
 | Run another pstack skill (`/name` or "the **name** skill") | `read skill://<name>` and follow it. When you tell the user to type it, write `/skill:<name>`. |
+| Assemble a temporary local harness, `import { chromium } from "playwright"` | When the repo has no harness, `eval` `browser.open({ name, url })` drives a headless tab with screenshots and CDP; the `computer` tool drives a native or Electron window. Do not install Playwright for a probe. |
 
 Every serious project needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a project-local skill (`.omp/skills/verify-<app>/`) tailored to the repo. You write the generator's output for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
 

@@ -154,6 +154,11 @@ const TERMS = [
   { key: "root agent's store", re: /root agent's store/ },
   { key: "`/recall`", re: /\/recall\b|\/reflect\b|\*\*recall\*\*|\*\*reflect\*\*/ },
   { key: "reasoning level", re: /reasoning level/ },
+  { key: "git add <files>", re: /git add <files>|Commit liberally/ },
+  { key: "every rename", re: /Spot-check every rename/ },
+  { key: "instrumentation", re: /instrumentation|CDP eval/ },
+  { key: "playwright", re: /playwright|temporary local harness/i },
+  { key: "own worktree", re: /own (git )?worktree|git worktree|across worktrees/ },
 ];
 const ROUTE_KEY = "Run another pstack skill";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

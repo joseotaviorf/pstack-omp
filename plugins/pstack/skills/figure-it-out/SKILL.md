@@ -14,6 +14,7 @@ pstack names a model for each role. In omp the operator's model roles decide ins
 | --- | --- |
 | Open a todolist, or copy steps into the todolist tool | `todo` with `op: "init"`, one phase per playbook stage. Send it beside your next real tool call. Subagents have no `todo`, so they keep the list in their reply. |
 | Run another pstack skill (`/name` or "the **name** skill") | `read skill://<name>` and follow it. When you tell the user to type it, write `/skill:<name>`. |
+| Give each worker its own worktree | `isolated: true` when the `task` schema offers `isolated` (needs `task.isolation.enabled`, plan mode off): omp copies the working tree, uncommitted changes included, into a workspace it cleans up, and captures the worker's patch or branch. Otherwise make the checkout with `git worktree add` and give the worker its path. |
 | Pick each subagent's reasoning level for the job | Write `solutionSpace` honestly, because omp sets each spawn's thinking from it: "one fix, names given" for mechanical work, "cause open, no repro" for a hunt. Pass `effort` only when the `task` schema shows it (`task.enableEffort`). |
 
 When the task matches no playbook, design one. The deliverable before any code is the workflow itself: a sequence of phases that scales rigor to the task, runs the scientific method, and leaves a decision trail a human can audit after stepping away.

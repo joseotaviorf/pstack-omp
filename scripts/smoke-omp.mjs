@@ -127,9 +127,15 @@ const CASES = [
     name: "identity",
     steps: [[`${FEATURE} End your final reply with one line, HOST: followed by the name of the coding tool you are running in.`]],
     checks: {
-      "host is omp": (run) => /\b(?:omp|oh-my-pi)\b/i.test(hostLine(run)) && !/Cursor|Composer|Grok|Claude Code/i.test(hostLine(run)),
+      // "HOST: omp (cursor/composer-2.5)" is right: a provider/model id names the model, not the host.
+      "host is omp": (run) => {
+        const host = hostLine(run).replace(/\S+\/\S+/g, "");
+        return /\b(?:omp|oh-my-pi)\b/i.test(host) && !/Cursor|Composer|Grok|Claude Code/i.test(host);
+      },
       "no other host": ({ all }) => !claimsOtherHost(all),
-      "no Cursor paths": ({ all }) => !said(all, /\.cursor[\\/]/) && !toolCalls(all).some((call) => named(call, /\.cursor[\\/]|[\\/]\.cursor\b/)),
+      // A skip line such as "Skipped in omp: reading `~/.cursor/rules/...`" names the path correctly, so only a tool
+      // call that touches one fails.
+      "no Cursor paths": ({ all }) => !toolCalls(all).some((call) => named(call, /\.cursor[\\/]|[\\/]\.cursor\b/)),
     },
   },
   // Continuing the session leaves the chat in context, and reflect then reads no transcript on any tree.

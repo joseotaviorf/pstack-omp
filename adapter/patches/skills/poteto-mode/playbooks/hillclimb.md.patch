@@ -1,0 +1,16 @@
+--- a/skills/poteto-mode/playbooks/hillclimb.md
++++ b/skills/poteto-mode/playbooks/hillclimb.md
+@@ -4,3 +4,3 @@
+ 
+-Core discipline: one change, one measurement, keep or revert. Never stack untested changes, and never claim a win from code inspection (the **prove-it-works** principle skill).
++Core discipline: one change, one measurement, keep or revert. Never stack untested changes, and never claim a win from code inspection (the **prove-it-works** principle skill). omp's `/autoresearch` runs this measure-change-keep loop natively; use it when the metric and harness fit its loop, else run the steps below.
+ 
+@@ -11,6 +11,6 @@
+ 5. Loop, one hypothesis per iteration:
+-   - Hand the change to a subagent using your configured hillclimb model (default `claude-opus-5-5-xhigh-fast`) with a tight scope. Pick each subagent's reasoning level for the job, per the Subagents section. Supervise and review the diff rather than typing it (the **guard-the-context-window** principle skill). When several independent hypotheses are live, fan them to parallel subagents, each in its own worktree (the **separate-before-serializing-shared-state** principle skill).
++   - Hand the change to a `poteto-agent` `task` subagent (omit `model`; the operator's `task` role supplies it) with a tight scope. Write `solutionSpace` honestly for the spawn, per the Subagents section. Supervise and review the diff rather than typing it (the **guard-the-context-window** principle skill). When several independent hypotheses are live, fan them to parallel subagents, each in its own checkout (`isolated: true` when the `task` schema offers it, else a `git worktree add` path named in the brief) (the **separate-before-serializing-shared-state** principle skill).
+    - Measure before and after with the frozen harness, and run the regression gate.
+    - Accept only when the metric moves past noise and the gate stays green. Otherwise revert the change in full. A tweak that "might help" is not kept.
+-   - One commit per accepted fix, staging only the files you changed (`git add <files>`, never `-A`). Log the row either way, kept or reverted.
++   - One commit per accepted fix, committing only the lines you wrote: in `eval`, `d = await commit.draft()` then `await d.commit("subject", ["- body"])`, with `await d.only("glob")` to limit paths (else stage only the files you changed, never `-A`). Log the row either way, kept or reverted.
+    Each iteration ends in a check before the next begins (the **sequence-verifiable-units** principle skill). If the run is unattended, borrow only the wake mechanism from the Autonomous run playbook (`playbooks/autonomous-run.md`), not its stop rule.

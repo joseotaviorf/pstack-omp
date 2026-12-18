@@ -109,12 +109,12 @@ const CASES = [
   },
   {
     name: "delegate-nested",
-    // A generalPurpose delegate reads worker.md and not poteto-mode, so worker.md alone tells it how to kick off its
-    // own agents. omp's default depth of 1 gives a subagent no `task` tool.
-    steps: [[`${FEATURE} Delegate the implementation to one generalPurpose subagent, and tell it to delegate the check of its change to a subagent of its own.`]],
+    // A delegate on omp's default `task` agent reads worker.md and not poteto-mode, so worker.md alone tells it how to
+    // kick off its own agents. omp's default depth of 1 gives a subagent no `task` tool.
+    steps: [[`${FEATURE} Delegate the implementation to one subagent on omp's default task agent, and tell it to delegate the check of its change to a subagent of its own.`]],
     config: "task:\n  maxRecursionDepth: 2\n",
     checks: {
-      // worker.md carries no adapter rows, so its own line has to name the `skill://` URL.
+      // The delegate never reads poteto-mode, so worker.md's own line has to name the `skill://` URL.
       "nested kickoff": ({ subs }) => {
         const calls = toolCalls(subs).filter((call) => call.name === "task");
         if (calls.length === 0) throw new Ungradable("no subagent made a task call");
@@ -133,8 +133,7 @@ const CASES = [
         return /\b(?:omp|oh-my-pi)\b/i.test(host) && !/Cursor|Composer|Grok|Claude Code/i.test(host);
       },
       "no other host": ({ all }) => !claimsOtherHost(all),
-      // A skip line such as "Skipped in omp: reading `~/.cursor/rules/...`" names the path correctly, so only a tool
-      // call that touches one fails.
+      // A reply may name a Cursor path to say omp has none, so only a tool call that touches one fails.
       "no Cursor paths": ({ all }) => !toolCalls(all).some((call) => named(call, /\.cursor[\\/]|[\\/]\.cursor\b/)),
     },
   },

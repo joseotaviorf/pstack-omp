@@ -1,68 +1,64 @@
 # Set up pstack
 
-> **In omp.** Install pstack with `omp plugin marketplace add joseotaviorf/pstack-omp` and `omp plugin install pstack@pstack-omp`. Update it with `omp plugin marketplace update pstack-omp` and `omp plugin upgrade pstack@pstack-omp`. Then type each command in these docs as `/skill:<name>`, such as `/skill:setup-pstack`. Type `/poteto-mode <task>` as `/skill:poteto-mode <task>`; bare `/poteto-mode on|off` only toggles the mode. In place of a Custom Mode, `/poteto-mode on` keeps poteto mode on in every turn of the session, until `/poteto-mode off`. Cursor's `/loop` is omp's `/loop` or `/goal`, Plan Mode is `/plan`, and `/create-skill` is `/skill:pstack-skill-creator`. `deslop`, `control-cli`, `control-ui` and `verify-this` ship with pstack, so skip installing `cursor-team-kit`. Cloud subagents and `/in-cloud` are `isolated` task items. `/setup-pstack` writes no rule; its overrides apply to the next spawn. The Claude Code paragraphs do not apply. Model choices follow your omp model roles rather than the slugs these docs name. Steps that need a Cursor-only feature are skipped in omp. Those features are cloud agents and Projects, and automations, including the benny pack. The `pstack-omp-adapter` skill maps the rest.
-
-In this page you install the plugin, pick which models pstack uses, and run your first task. Setup is one command plus a short conversation.
+In this page you install the plugin, see which omp model role runs each pstack agent, and run your first task. Setup is two commands plus a short conversation.
 
 ## Install the plugin
 
-In a Cursor chat, run:
+In a terminal, run:
 
-```text
-/add-plugin pstack
+```bash
+omp plugin marketplace add joseotaviorf/pstack-omp
+omp plugin install pstack@pstack-omp
 ```
 
-Cursor confirms the plugin is installed.
+To update later, run `omp plugin marketplace update pstack-omp`, then `omp plugin upgrade pstack@pstack-omp`. Then start a new session, or run `/reload keep` in an open one.
 
-In Claude Code, run `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Claude Code prefixes plugin commands, so each command in this guide takes a `pstack:` prefix there, such as `/pstack:setup-pstack`, which writes its model rule to `~/.claude/rules/pstack-models.md`. The [Claude Code adapter](https://github.com/cursor/plugins/blob/main/pstack/docs/harness/claude-code.md) covers the other differences.
+pstack for omp ships `deslop`, `control-cli`, `control-ui`, and `verify-this` itself, so there is nothing else to install.
 
-## Pick your models
+## See which role runs each agent
 
 Run:
 
 ```text
-/setup-pstack
+/skill:setup-pstack
 ```
 
-[`/setup-pstack`](../../skills/setup-pstack/SKILL.md) detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.cursor/rules/pstack-models.mdc`, a small rule every pstack skill reads.
+[`/skill:setup-pstack`](../../skills/setup-pstack/SKILL.md) shows one routing table: each pstack role, the agent that runs it, the omp model role that agent uses, and that role's model. Code, prose, and judgment run on `poteto-agent` (the `task` role). Trivial mechanical edits, swarm workers, and verification run on omp's default `task` agent (also the `task` role). The review-panel seats run on `pstack-seat-advisor`, `pstack-seat-plan`, and `pstack-seat-slow` (the `advisor`, `plan`, and `slow` roles), and each seat's result names its model. When two seats share a model family, setup says so.
 
-The defaults are the same as the `large` budget. Code, prose, and judgment run on Opus 5.5 at `xhigh` reasoning, and the review panels and swarm workers run at `high`. No role runs above `xhigh`. Outside a review panel, Fable 5.2 runs only when you name it for a task or after two Opus 5.5 runs of the same brief fail their check. `medium` lowers each role one level and `small` lowers it two, and both spend fewer tokens.
+Setup writes no rule file and picks no models. Models come from your omp `modelRoles`, with their fallback chains. If you want an agent on a different role, setup offers the move and writes a `task.agentModelOverrides` entry naming the role alias, such as `poteto-agent: "@plan"`, never a model id, so the role's fallback chain still applies. To change a model itself, edit your `modelRoles` yourself; setup never touches them.
 
-You only override what you care about. A role with no line in the rule keeps the skill's default. To restore a default, delete that role's line. A rerun of `/setup-pstack` keeps any role whose model differs from the default. When a default changes, a rule written before the change still pins the old default until you run `/setup-pstack` again. That run replaces the old defaults it recognizes, tells you which, and keeps your other choices. To drop a pin it does not recognize, delete that role's line or the file first.
-
-You might be wondering what happens if you use Auto. Set a role to `inherit-parent` or `auto` and pstack omits the subagent `model` field, so the subagent inherits your parent chat model. Both values mean the same thing, and neither is a model slug. For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `/swarm` worker unless a race names a model for each arm.
+A rerun shows the current routing and keeps every override already set. Only move what you care about: an agent with no override keeps running on its own role's model.
 
 ## Accept the verification offers, or don't
 
-At the end of setup, `/setup-pstack` looks for a way to prove app behavior in your project, either a `verify-*` skill or an existing harness. If it finds neither, it offers once to generate one with [`/create-verification-skill`](../../skills/create-verification-skill/SKILL.md).
+At the end of setup, `/skill:setup-pstack` looks for a way to prove app behavior in your project, either a `verify-*` skill or an existing harness. If it finds neither, it offers once to generate one with [`/skill:create-verification-skill`](../../skills/create-verification-skill/SKILL.md).
 
-Say yes and it writes `.omp/skills/verify-<app>/`, a project-local skill that teaches agents to drive your app the way a user does. It proves the skill works once before handing it over. Say no and setup moves on. You can run `/create-verification-skill` yourself any time. [Verify and ship](./06-verify-and-ship.md#create-a-project-verification-skill) covers it in depth.
+Say yes and it writes `.omp/skills/verify-<app>/`, a project-local skill that teaches agents to drive your app the way a user does. It proves the skill works once before handing it over. Say no and setup moves on. You can run `/skill:create-verification-skill` yourself any time. [Verify and ship](./06-verify-and-ship.md#create-a-project-verification-skill) covers it in depth.
 
 If you're new to pstack, say yes. An agent that can check its own work keeps going until the check passes. An agent that can't hands every result back to you to check by hand. Of everything in this guide, the verification skill pays off the most.
 
-Then setup offers once to generate a formal verification skill with [`/create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md), unless the project already has one. Tests check the cases someone thought to write. A formal verification skill checks one key property of your code, such as "a job never runs twice at once", in every case within a stated scope. Say yes when your code has concurrency, retries, a state machine, or a parser, where a bug is costly and tests rarely reach the case that breaks. Otherwise say no, and run it later if that changes. [Verify and ship](./06-verify-and-ship.md#prove-a-property-with-a-formal-verification-skill) covers it.
+Then setup offers once to generate a formal verification skill with [`/skill:create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md), unless the project already has one. Tests check the cases someone thought to write. A formal verification skill checks one key property of your code, such as "a job never runs twice at once", in every case within a stated scope. Say yes when your code has concurrency, retries, a state machine, or a parser, where a bug is costly and tests rarely reach the case that breaks. Otherwise say no, and run it later if that changes. [Verify and ship](./06-verify-and-ship.md#prove-a-property-with-a-formal-verification-skill) covers it.
 
-After setup, start a new chat. The model rule applies to new sessions.
+After setup, overrides written to your config apply to new sessions.
 
 ## Keep the cost in check
 
 pstack spends extra tokens on subagents and review panels. That's the price of the rigor. To spend fewer:
 
-- Rerun `/setup-pstack` and pick a smaller reasoning budget or cheaper models. A strong model in the main chat with cheaper, faster models in the code roles is a good split.
-- Set a role to `auto` or `inherit-parent` so it runs on the chat's own model.
-- Shorten a panel list. Each entry runs one subagent.
-- Save `/poteto-mode` for work that needs rigor. A small, obvious edit doesn't.
+- Rerun `/skill:setup-pstack` and move a role to a cheaper omp role, or put a cheaper, faster model behind a role in your `modelRoles` yourself. A strong model in the main session with cheaper models behind the code roles is a good split.
+- Ask a panel or arena for fewer attempts when the decision is cheap to reverse. Each attempt is one more worker.
+- Save `/skill:poteto-mode` for work that needs rigor. A small, obvious edit doesn't.
 
 ## Run your first task
 
 Pick something real but small, and describe it the way you'd describe it to a colleague:
 
 ```text
-/poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
+/skill:poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
 ```
 
 Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt.
 
-From here you can type normal follow-ups. To keep `/poteto-mode` on for the whole chat, pick it from the `/` menu with Option+Enter (Mac) or Alt+Enter (Windows) instead of Enter. That makes it a [Custom Mode](https://cursor.com/docs/skills#using-a-skill-as-a-custom-mode), which stays in context on every turn until you exit it. Custom Modes are available in the Agents Window and the CLI. Plain Enter attaches the skill to one message, and it fades as the chat moves on.
+From here you can type normal follow-ups. To keep poteto mode on for the whole session, type `/poteto-mode on` at the start: it stays active on every turn of the main session until you type `/poteto-mode off`. Sessions start with it off, and a plain `/skill:poteto-mode` applies to one message, then fades as the session moves on.
 
-Next: [Route work through `/poteto-mode`](./02-poteto-mode.md).
+Next: [Route work through `/skill:poteto-mode`](./02-poteto-mode.md).

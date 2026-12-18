@@ -1,0 +1,16 @@
+--- a/skills/figure-it-out/SKILL.md
++++ b/skills/figure-it-out/SKILL.md
+@@ -12,3 +12,3 @@
+ 
+-Open a todolist whose first item is to read the Principles section of the **poteto-mode** skill. Then add the phases below as todos.
++Open the todo list (`todo` with `op: "init"`), whose first item is to read the Principles section of the **poteto-mode** skill. Then add the phases below as todos.
+ 
+@@ -30,6 +30,6 @@
+ - For one-way-door design decisions, run the **architect** skill (it runs **arena**). Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering (the **laziness-protocol** principle skill).
+-- Decide what fans out. Parallelize only across seams, and give each worker its own worktree or branch (the **separate-before-serializing-shared-state** principle skill). Don't over-fan. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
++- Decide what fans out. Parallelize only across seams, and give each worker its own worktree or branch (`isolated: true` when the `task` schema offers it) (the **separate-before-serializing-shared-state** principle skill). Don't over-fan. Write `solutionSpace` honestly for each worker (omp sets thinking from it), per the Subagents section of the **poteto-mode** skill.
+ - Write the designed phase list down. That list is what the human reviews.
+ 
+-Then execute the design. Add its steps to the todolist as concrete items between the Phase C and Phase D entries. Run each under the Phase C loop discipline, and weave the Phase D log through them, a row as each step lands, rather than saving the whole trail for the end.
++Then execute the design. Add its steps to the todo list as concrete items between the Phase C and Phase D entries. Run each under the Phase C loop discipline, and weave the Phase D log through them, a row as each step lands, rather than saving the whole trail for the end.
+ 

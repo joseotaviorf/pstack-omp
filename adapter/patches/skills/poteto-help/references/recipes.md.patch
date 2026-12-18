@@ -1,0 +1,15 @@
+--- a/skills/poteto-help/references/recipes.md
++++ b/skills/poteto-help/references/recipes.md
+@@ -19,3 +19,3 @@
+ - Bug: `/skill:poteto-mode <symptom>. repro first, then fix and verify.`
+-- Bug in an app: `/skill:poteto-mode repro this with /verify-<app>. if it repros on main, fix it and show me a video as proof.`
++- Bug in an app: `/skill:poteto-mode repro this with /skill:verify-<app>. if it repros on main, fix it and show me a video as proof.`
+ - Bug with a cheap test: `/skill:poteto-mode repro <bug> first. if there's a cheap test path, /skill:tdd it. then fix and rerun.`
+@@ -46,5 +46,5 @@
+ 
+-- `/skill:poteto-mode im going to bed. <goal> in a fresh worktree off <base>. done means <checks>. keep a decision log. don't ask me before committing. /loop until done. if you're truly stuck after a few hours, stop and write up why.`
++- Away: `/skill:poteto-mode im going to bed. <goal> in a fresh worktree off <base>. done means <checks>. keep a decision log. don't ask me before committing. if you're truly stuck after a few hours, stop and write up why.` Then type `/loop --until '<check command>' <prompt>` yourself in an interactive session, or `/goal <goal>`; the agent cannot start either one.
+ - `/skill:show-me-your-work catch me up on what you did last night.` Read its Attention section first.
+-- `/skill:ketchup` catches you up on this chat since your last message and lists every call that waits on you.
++- `/skill:ketchup` catches you up on this session since your last message and lists every call that waits on you.
+ - `/skill:poteto-mode full autopilot on this queue. each item is independent.`

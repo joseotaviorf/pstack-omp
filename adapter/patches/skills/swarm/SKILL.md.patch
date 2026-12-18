@@ -1,0 +1,20 @@
+--- a/skills/swarm/SKILL.md
++++ b/skills/swarm/SKILL.md
+@@ -10,3 +10,3 @@
+ 
+-Open a todolist with one entry per phase before launching anything.
++Open the todo list (`todo` with `op: "init"`), one entry per phase below, before launching anything.
+ 
+@@ -21,3 +21,3 @@
+ 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
+-3. Pick the worker model from the `swarm workers` line in `~/.cursor/rules/pstack-models.mdc`. If the rule or that line is missing, use `claude-opus-5-5-high-fast`. For `auto` or `inherit-parent`, omit `model` so the workers run on the parent model. If the Task tool rejects a slug, use the default and say so. If it rejects the default, use the closest valid slug of the same family from its error message. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
++3. Pick each worker's agent by lane: omit `agent` for the default `task` agent on mechanical slices, verification, and measurement; `poteto-agent` for lanes needing code, prose, or judgment; one `pstack-seat-*` agent per arm for a distinct-model race (`pstack-seat-advisor`, `pstack-seat-plan`, or `pstack-seat-slow`, each bound to its role). For a race, name each arm's agent up front. If a named agent is unavailable, run that lane without `agent` and say so. Write `solutionSpace` honestly for each worker (omp sets thinking from it), per the Subagents section of the **poteto-mode** skill.
+ 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
+@@ -26,5 +26,5 @@
+ 
+-Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Use `environment: "local"` only when the worker needs access to something on the user's computer.
++Spawn all N workers in one `task` call with `wake: "all"`, each item naming its step 3 agent. Use `isolated: true` when the `task` schema offers it for a worker that writes, else the worker's own worktree or output path from step 4. A worker that needs access to something on the user's computer runs here without isolation.
+ 
+-When a worker must start from a non-default pushed branch, pass `cloud_base_branch`.
++When a worker must start from a non-default pushed branch, tell it to check out that branch first.
+ 

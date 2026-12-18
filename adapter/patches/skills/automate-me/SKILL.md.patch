@@ -1,0 +1,86 @@
+--- a/skills/automate-me/SKILL.md
++++ b/skills/automate-me/SKILL.md
+@@ -2,3 +2,3 @@
+ name: automate-me
+-description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill via create-skill + unslop, optionally pulling fresh evidence from recent transcripts."
++description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Mines past omp sessions for repeated work, then drafts or revises a personal -mode skill via pstack-skill-creator + unslop, optionally pulling fresh evidence from recent sessions."
+ disable-model-invocation: true
+@@ -10,3 +10,3 @@
+ 
+-This skill orchestrates three others: an inline mining pass (see step 1), Cursor's built-in `create-skill` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
++This skill orchestrates three others: an inline mining pass (see step 1), the **pstack-skill-creator** skill, read with `read skill://pstack-skill-creator` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
+ 
+@@ -16,3 +16,3 @@
+ 
+-Look recursively for `.omp/skills/**/*-mode/SKILL.md` and `~/.omp/agent/skills/*-mode/SKILL.md` matching the user's handle. Mode skills can live in a personal category directory (`.omp/skills/<handle>/`), not only at the top level. If one exists, confirm intent with `AskQuestion` (unless they already said "update my skill" or similar):
++Look recursively for `.omp/skills/**/*-mode/SKILL.md` and `~/.omp/agent/skills/**/*-mode/SKILL.md` matching the user's handle. Mode skills can live in a personal category directory (`.omp/skills/<handle>/`), not only at the top level. If one exists, confirm intent with the `ask` tool (one HTML form; plain text under `omp -p` or in a subagent, where `ask` is absent), unless they already said "update my skill" or similar:
+ 
+@@ -28,8 +28,8 @@
+ 
+-Locate the active workspace's transcripts before fanning out. The system prompt names the workspace's `agent-transcripts/` directory. Use only that path. Don't glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
++Locate past sessions before fanning out. `$PI_SESSION_FILE` is this conversation's transcript path. `read session://` lists this project's sessions, and `session://<id>` reads one (`?detail=brief`, `?budget=N`, `?turns=-5` for its last turns); in `eval`, the `archive` namespace searches past sessions, prompts, and tool calls. Stay in this project's scope: don't read other projects' sessions, and never search with `project: "*"`. If `session://` lists nothing or an id is unknown, that does not mean the session is missing (it reads only omp's default session store for this cwd): read its `.jsonl` from the folder beside `$PI_SESSION_FILE` instead, and never list any other session folder.
+ 
+-Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
++Survey recent sessions within that scope for recurring patterns, and for repeated work that could become automation. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material) in one `task` batch call, with shared background in `context` and each slice self-contained in its `task`. Pick each subagent's agent and `solutionSpace` for the job, per the Subagents section of the **poteto-mode** skill; never name a model. Each slice mining subagent reads the sessions the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
+ 
+ - Response preferences (length, tone, format, "dumb it down" corrections)
+-- Delegation habits (subagents, models, specialized workflows, parallelism)
++- Delegation habits (subagents and which agent for which job, specialized workflows, parallelism, `solutionSpace`)
+ - Verification posture (what "done" means, unit tests vs live repro, reviewers)
+@@ -43,5 +43,5 @@
+ 
+-Mining misses intent that hasn't come up yet. Use the `AskQuestion` tool (structured multi-choice) rather than asking the user to type from scratch.
++Mining misses intent that hasn't come up yet. Use the `ask` tool (one HTML form: radio inputs for one-of, checkboxes for many-of, the recommended option preselected) rather than asking the user to type from scratch. Under `omp -p` or in a subagent `ask` is absent, so ask in plain text or put the question in your final answer.
+ 
+-Shape: one or two questions with 4-6 options each, `allow_multiple: true` for category questions. Start broad ("Which areas matter most?"), then follow up on selected areas with specific options. After the structured rounds, one free-form chat question catches anything the options missed.
++Shape: one or two questions with 4-6 options each, checkboxes for category questions. Start broad ("Which areas matter most?"), then follow up on selected areas with specific options. After the structured rounds, one free-form question catches anything the options missed.
+ 
+@@ -56,3 +56,3 @@
+ - **Understand first**: which skills to reach for when scoping or investigating a change.
+-- **Subagents**: default, parallelism, model-to-task, specialized workflows.
++- **Subagents**: default, parallelism, agent-to-task, specialized workflows.
+ - **Prose / code discipline**: principles, lint tools, style guides.
+@@ -64,5 +64,12 @@
+ 
++For each cluster, also decide what form the automation takes, and say so in the draft:
++
++- A **skill** when an agent must apply judgment or a workflow inside a session: a project skill in `.omp/skills/`, or a user skill in `~/.omp/agent/skills/`, opened with `read skill://<name>`.
++- A **rule** when a short constraint applies on every turn: `AGENTS.md`, or `.omp/rules/<name>.md` with `alwaysApply: true` (user-wide in `~/.omp/agent/rules/`).
++- A **script** when the repeated work is deterministic commands an agent or the user reruns.
++- A **scheduled run** when it must happen unattended on a timer or event: a cron entry or a CI job that runs `omp -p "<prompt>"`, where the prompt states the goal and a check that can pass or fail. Never ask the user for a secret to wire one up; use the credentials the job already has, and stop and say what is missing if it has none.
++
+ ### 4. Draft the skill
+ 
+-Use Cursor's built-in `create-skill` skill to author the skill. Placement:
++Use the **pstack-skill-creator** skill (`read skill://pstack-skill-creator`) to author the skill, for the clusters step 3 marked as skills; draft the rule, script, or scheduled run directly for the others. Placement:
+ 
+@@ -71,3 +78,3 @@
+ - Frontmatter `description`: trigger on their name + `/<handle>-mode` + "work in their style", not on generic keywords like "write code" or "review PR".
+-- Frontmatter formatting: follow `create-skill`'s YAML rules. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
++- Frontmatter formatting: follow the **pstack-skill-creator** skill's YAML rules. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
+ - Frontmatter `disable-model-invocation: true` by default. Opt out only if the user explicitly wants their mode to apply on every turn.
+@@ -76,3 +83,3 @@
+ 
+-Apply the **unslop** skill and `create-skill`'s writing guidelines to every line.
++Apply the **unslop** skill and the **pstack-skill-creator** skill's writing guidelines to every line.
+ 
+@@ -82,3 +89,3 @@
+ 
+-Work in a worktree off main. Commit and open a PR. Don't push to main directly.
++For a project skill, rule, or scheduled-run definition: work in a worktree off main, commit only the lines you wrote (in `eval`, `d = await commit.draft()` then `await d.commit("subject", ["- body"])`, with `await d.only("glob")` to limit paths), and open a PR. Don't push to main directly. A user skill in `~/.omp/agent/skills/` needs no branch or PR; say where it landed.
+ 
+@@ -88,3 +95,3 @@
+ - **Don't be clever.** Restating other skills' contents, inventing metaphors, or writing "poetic" prose for an agent reader is cost without benefit. Keep it operational.
+-- **Reference, don't inline.** Other skills the user relies on should appear as path references, not pasted excerpts. Same for any principle docs they maintain elsewhere.
++- **Reference, don't inline.** Other skills the user relies on should appear as `skill://<name>` references, not pasted excerpts. Same for any principle docs they maintain elsewhere.
+ - **Keep sections minimal.** Only add a section if the user has a specific, non-default rule there. "Communicate clearly" is not a section. "Short paragraphs. Tables when comparing options. Bullets only when items are genuinely parallel." is.
+@@ -95,3 +102,3 @@
+ 
+-A `-mode` skill is subjective output. A `create-skill`-style test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
++A `-mode` skill is subjective output. A **pstack-skill-creator**-style test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
+ 
+@@ -101,3 +108,3 @@
+ 
+-- User wants a task-specific skill (not working conventions): `create-skill` alone, no mining required.
++- User wants a task-specific skill (not working conventions): the **pstack-skill-creator** skill alone, no mining required.
+ - User wants to capture one narrow workflow (e.g. "how I write commit messages"). That's a regular skill, not a mode skill.

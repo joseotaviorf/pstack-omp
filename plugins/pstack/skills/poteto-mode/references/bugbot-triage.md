@@ -1,15 +1,13 @@
 # Bugbot triage
 
-This session runs in omp, not Cursor: `skill://pstack-omp-adapter` maps the Cursor names below.
-
-Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles Bugbot or review-automation comments. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
+Use this reference when the Babysit playbook (`skill://poteto-mode/playbooks/babysit.md`) handles Bugbot, the PR review bot, or review-automation comments. Skip Bugbot steps only when the PR has no Bugbot check or comment. Read the PR with `read pr://<n>`; it lists each thread with its `comment:` and `thread:` ids. Reply with the `github` tool's `pr_comment_reply` and resolve with `pr_thread_resolve`. The `watch-pr` script only watches: it polls unresolved Bugbot threads over `gh` and reports them, and the babysitter, not the script, replies and resolves. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
 
 ## Decision rubric
 
 Classify each Bugbot thread before acting:
 
-- `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA and resolve the thread.
-- `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code/context proves the concern does not need a code change. Reply with a short reason and resolve the thread.
+- `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA (`pr_comment_reply`) and resolve the thread (`pr_thread_resolve`).
+- `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code/context proves the concern does not need a code change. Reply with a short reason (`pr_comment_reply`) and resolve the thread (`pr_thread_resolve`).
 - `ask`: The comment is novel, high-severity, security/privacy/data-related, or ambiguous. Ask the user instead of guessing.
 
 When in doubt, ask. Skipping a noisy code-quality comment is cheap; skipping a real data or security bug is not.

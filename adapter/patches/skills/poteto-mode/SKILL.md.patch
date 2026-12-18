@@ -1,5 +1,54 @@
 --- a/skills/poteto-mode/SKILL.md
 +++ b/skills/poteto-mode/SKILL.md
-@@ -27 +27 @@
+@@ -10,3 +10,3 @@
+ 
+-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
++Bundled skills open as `skill://<name>`; name `skill://poteto-mode` in every `poteto-agent` brief, never an absolute plugin path.
+ 
+@@ -19,3 +19,3 @@
+ - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
+-- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
++- Starting any subagent → the first line of its kickoff is `Read skill://poteto-mode/worker.md before anything else.` The operator's rules reach another agent no other way, so keep the rest of the kickoff to the goal and the task, plus `skill://poteto-mode` for a `poteto-agent`.
+ - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
+@@ -23,6 +23,6 @@
+ - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
+-- Before commit → `/skill:deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
+-- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
++- Before commit → **deslop**. Before review → **no-comments**.
++- Shipping UI / IDE / CLI → **control-ui** or **control-cli**.
+ - A number you measured → **benchmark-checklist**.
 -- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 +- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
+ - Bot review comments → judge each on its merits.
+@@ -85,17 +85,17 @@
+ 
+-**Use `agent: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/skill:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
++**Use `agent: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/skill:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `agent`. Respect it.
+ 
+-**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/skill:setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/skill:setup-pstack`.
++**Defaults for every `task` spawn.** Batch shape `{ context, tasks: [{ agent, name, task, solutionSpace }] }`: `context` is shared background, each `task` is self-contained. Spawns run async and results arrive on their own; `wait` only when blocked. For a fan-out whose results merge (swarm, arena, interrogate, a panel), set `wake: "all"`. Give file pointers, not inlined context; put long shared material in a `local://<name>.md` file and name it in the brief. Never set `model`: the agent's role picks the model (the operator's `modelRoles`, with fallback chains). `/skill:setup-pstack` shows which agent runs on which role; moving an agent to another role is a `task.agentModelOverrides` entry with a role alias such as `"@plan"`, never a model id. Each code playbook names its lane (`feature`, `refactoring`, `bug-fix`, `perf-issue`, `hillclimb`), prose and judgment name theirs, and trivial mechanical edits name `swarm workers`; spawn the agent bound to that lane's role.
+ 
+-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.
+-- Trivial mechanical edits: `claude-opus-5-5-high-fast`.
+-- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
++- Code, prose, and judgment: `poteto-agent` (role `task`).
++- Trivial mechanical edits, swarm workers, and verification: omit `agent`; the default `task` agent runs (role `task`).
++- Diverse review and design panels: one seat each, `pstack-seat-advisor`, `pstack-seat-plan`, and `pstack-seat-slow` (roles `advisor`, `plan`, `slow`). Each result names its model; when two seats share a model family, say so.
+ 
+-**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
++**The `advisor` seat is the exception.** `pstack-seat-advisor` runs outside a panel only when the user named that seat for this task or two `poteto-agent` runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
+ 
+-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/skill:setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
++**Match the agent to the job.** Name the agent bound to the role that fits, and write `solutionSpace` honestly (omp sets thinking from it): "one fix, names given" for mechanical work, "cause open, no repro" for a hunt. Pass `effort` only when the `task` schema shows it. Panel seats keep their roles. If a spawn rejects an `agent`, rerun that item without `agent` and say so.
+ 
+-You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
++You own every subagent's work. Review the diff and write your own summary. A second opinion is the same brief on another seat agent.
+ 
+-**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
++**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume one by writing `agent://<id>` only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
+ 
+@@ -107,3 +107,3 @@
+ 
+-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
++Match the task to a playbook and read `skill://poteto-mode/playbooks/<title>.md`, title in kebab case. Send its stages to `todo` with `op: "init"` beside your next real tool call. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+ 

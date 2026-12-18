@@ -256,10 +256,10 @@ const hidden = (body) => {
   return `---\n${front}${body.slice(block.length + 4)}`;
 };
 // Upstream pins agents to a Cursor slug such as `claude-opus-5-5-xhigh-fast`. omp would resolve that slug to its
-// Cursor provider, so the tree swaps it for the omp model role with the same job. An agent whose `model:` is a role
-// alias runs on that role's model and inherits that role's fallback chain, so the operator's `modelRoles` and
-// `retry.fallbackChains` decide, as for omp's bundled reviewer (`@slow`).
-const AGENT_ROLES = { "claude-opus-5-5-xhigh-fast": "@slow" };
+// Cursor provider, so the tree swaps it for an omp model role. An agent whose `model:` is a role alias runs on that
+// role's model and inherits that role's fallback chain, so the operator's `modelRoles` and `retry.fallbackChains`
+// decide. `poteto-agent` is omp's `task` agent plus poteto-mode's rules, so it runs on the `task` role as that agent does.
+const AGENT_ROLES = { "claude-opus-5-5-xhigh-fast": "@task" };
 // omp lets an agent without `spawns:` start no agent. `poteto-agent` stands in for omp's `task` agent plus
 // poteto-mode's rules, so it gets `spawns: "*"`, as `task` may spawn anything: a delegate running `/no-comments` spawns
 // `comment-sicko`. A list would also make omp give an item without `agent` the list's first name instead of `task`.
